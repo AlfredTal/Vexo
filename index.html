@@ -394,19 +394,26 @@
       pauseMicForOutput();
 
       try {
-        if (
-          clean.includes("what is inside") ||
-          clean.includes("what's inside") ||
-          clean.includes("list files") ||
-          clean.includes("check folder") ||
-          clean.includes("in your folder") ||
-          clean.includes("inside your folder") ||
-          clean.includes("in the folder") ||
-          clean.includes("inside the folder")
-        ) {
-          setStatus("Checking Vexo Have Learned...");
-          const res = await callBackend("list_learned");
-          const reply = (res && res.reply) ? res.reply : "Vexo Have Learned is empty right now.";
+        const wantsCreate =
+          clean.startsWith("generate ") ||
+          clean.startsWith("make ") ||
+          clean.startsWith("create ") ||
+          clean.includes("create a file") ||
+          clean.includes("make a python") ||
+          clean.includes("sample python") ||
+          clean.includes("python code") ||
+          clean.includes("python script") ||
+          clean.includes("place it inside") ||
+          clean.includes("put it inside") ||
+          clean.includes("save it in") ||
+          clean.includes("save it inside");
+
+        if (wantsCreate) {
+          setStatus("Saving to Vexo Have Learned...");
+          const res = await callBackend("save_to_learned", {
+            prompt: rawText
+          });
+          const reply = (res && res.reply) ? res.reply : "Could not save to Vexo Have Learned.";
           setStatus(getStatusLabel());
           busy = false;
           speak(reply, 0.92);
@@ -414,23 +421,16 @@
         }
 
         if (
-          clean.startsWith("generate ") ||
-          clean.includes("create a file") ||
-          clean.includes("make a python") ||
-          clean.includes("sample python") ||
-          clean.includes("place it inside") ||
-          clean.includes("put it inside") ||
-          clean.includes("save it in") ||
-          clean.includes("inside the folder") ||
-          clean.includes("in the folder") ||
-          clean.includes("inside your folder") ||
-          clean.includes("in your folder")
+          clean.includes("what is inside") ||
+          clean.includes("what's inside") ||
+          clean.includes("whats inside") ||
+          clean.includes("list files") ||
+          clean.includes("check folder") ||
+          clean.includes("show files")
         ) {
-          setStatus("Saving to Vexo Have Learned...");
-          const res = await callBackend("save_to_learned", {
-            prompt: rawText
-          });
-          const reply = (res && res.reply) ? res.reply : "Could not save to Vexo Have Learned.";
+          setStatus("Checking Vexo Have Learned...");
+          const res = await callBackend("list_learned");
+          const reply = (res && res.reply) ? res.reply : "Vexo Have Learned is empty right now.";
           setStatus(getStatusLabel());
           busy = false;
           speak(reply, 0.92);
