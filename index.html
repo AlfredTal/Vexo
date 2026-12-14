@@ -236,7 +236,7 @@
         if (clean.includes("learn") || clean.includes("study") || clean.includes("folder")) {
           setStatus("Checking Vexo Learn folder...");
           const res = await callBackend("learn");
-          const reply = res.reply || res.error || "My learning folder is currently empty.";
+          const reply = (res && res.reply) ? res.reply : "I have nothing to learn.";
           setStatus("Awake — 15s window");
           busy = false;
           speak(reply, 0.95);
@@ -246,7 +246,7 @@
         if (clean.includes("status") || clean.includes("progress") || clean.includes("learned")) {
           setStatus("Checking learned folder...");
           const res = await callBackend("status");
-          const reply = res.reply || res.error || "No learned files saved yet.";
+          const reply = (res && res.reply) ? res.reply : "I have nothing to learn.";
           setStatus("Awake — 15s window");
           busy = false;
           speak(reply, 0.95);
