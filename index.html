@@ -105,7 +105,10 @@
       execUrl: "https://script.google.com/macros/s/AKfycbzeEeLkaBs_U167fJ5CGYyYFfOWW1TDo7PrC8z_ohWkOuPApoozuqUEycawI2a7AYv7/exec",
       token: "Vexo-110112-project-2",
       activeWindowMs: 15000,
-      wakeLine: "Hello. Vexo online. Made by Alfred."
+      conversationWindowMs: 120000,
+      wakeLine: "Hello. Vexo online. Made by Alfred.",
+      convoStartLine: "Conversation mode active. Go ahead.",
+      convoStopLine: "Conversation mode ended."
     };
 
     const canvas = document.getElementById("ring");
@@ -121,6 +124,7 @@
     let started = false;
     let muted = false;
     let awakeUntil = 0;
+    let conversationMode = false;
     let mode = "idle";
     let ttsEnergy = 0;
     let phase = 0;
@@ -144,6 +148,16 @@
     if ("speechSynthesis" in window) {
       pickVoice();
       window.speechSynthesis.onvoiceschanged = pickVoice;
+    }
+
+    function getStatusLabel() {
+      if (conversationMode && Date.now() < awakeUntil) {
+        return "Conversation Mode Active";
+      }
+      if (Date.now() < awakeUntil) {
+        return "Listening (15s active)";
+      }
+      return 'Say "Hey Vexo"';
     }
 
     function setStatus(text) {
@@ -248,7 +262,7 @@
       vexoSpeaking = false;
       ttsEnergy = 0;
       mode = busy ? "thinking" : "listening";
-      setStatus(Date.now() < awakeUntil ? "Listening (15s active)" : 'Say "Hey Vexo"');
+      setStatus(getStatusLabel());
       resumeMicAfterOutput();
     }
 
@@ -343,16 +357,91 @@
       const clean = rawText.trim().toLowerCase();
       if (!clean) return;
 
+      if (
+        clean.includes("stop conversation") ||
+        clean.includes("exit conversation") ||
+        clean.includes("end conversation") ||
+        clean === "sleep" ||
+        clean === "go to sleep"
+      ) {
+        conversationMode = false;
+        awakeUntil = 0;
+        setStatus('Say "Hey Vexo"');
+        speak(VEXO_CONFIG.convoStopLine, 0.92);
+        return;
+      }
+
+      if (
+        clean.includes("conversation mode") ||
+        clean.includes("start conversation") ||
+        clean.includes("chat mode")
+      ) {
+        conversationMode = true;
+        awakeUntil = Date.now() + VEXO_CONFIG.conversationWindowMs;
+        setStatus("Conversation Mode Active");
+        speak(VEXO_CONFIG.convoStartLine, 0.92);
+        return;
+      }
+
+      if (conversationMode) {
+        awakeUntil = Date.now() + VEXO_CONFIG.conversationWindowMs;
+      } else {
+        awakeUntil = Date.now() + VEXO_CONFIG.activeWindowMs;
+      }
+
       busy = true;
       mode = "thinking";
       pauseMicForOutput();
 
       try {
+        if (
+          clean.includes("what is inside") ||
+          clean.includes("what's inside") ||
+          clean.includes("list files") ||
+          clean.includes("check folder") ||
+          clean.includes("in your folder") ||
+          clean.includes("inside your folder") ||
+          clean.includes("in the folder") ||
+          clean.includes("inside the folder")
+        ) {
+          setStatus("Checking Vexo Have Learned...");
+          const res = await callBackend("list_learned");
+          const reply = (res && res.reply) ? res.reply : "Vexo Have Learned is empty right now.";
+          setStatus(getStatusLabel());
+          busy = false;
+          speak(reply, 0.92);
+          return;
+        }
+
+        if (
+          clean.startsWith("generate ") ||
+          clean.includes("create a file") ||
+          clean.includes("make a python") ||
+          clean.includes("sample python") ||
+          clean.includes("place it inside") ||
+          clean.includes("put it inside") ||
+          clean.includes("save it in") ||
+          clean.includes("inside the folder") ||
+          clean.includes("in the folder") ||
+          clean.includes("inside your folder") ||
+          clean.includes("in your folder")
+        ) {
+          setStatus("Saving to Vexo Have Learned...");
+          const res = await callBackend("save_to_learned", {
+            prompt: rawText
+          });
+          const reply = (res && res.reply) ? res.reply : "Could not save to Vexo Have Learned.";
+          setStatus(getStatusLabel());
+          busy = false;
+          speak(reply, 0.92);
+          return;
+        }
+
         if (clean.includes("learn") || clean.includes("study") || clean.includes("folder")) {
           setStatus("Checking Vexo Learn folder...");
           const res = await callBackend("learn");
           const reply = (res && res.reply) ? res.reply : "I have nothing to learn.";
-          setStatus("Awake — 15s window");
+          setStatus(getStatusLabel());
           busy = false;
           speak(reply, 0.92);
           return;
@@ -362,7 +451,7 @@
           setStatus("Checking learned folder...");
           const res = await callBackend("status");
           const reply = (res && res.reply) ? res.reply : "I have nothing to learn.";
-          setStatus("Awake — 15s window");
+          setStatus(getStatusLabel());
           busy = false;
           speak(reply, 0.92);
           return;
@@ -373,12 +462,12 @@
         const reply = (res && res.ok && res.reply)
           ? res.reply
           : "Hello. My Drive folders are empty right now, but I am online and made by Alfred.";
-        setStatus("Awake — 15s window");
+        setStatus(getStatusLabel());
         busy = false;
         speak(reply, 0.92);
       } catch (_) {
         busy = false;
-        setStatus("Awake — 15s window");
+        setStatus(getStatusLabel());
         speak("I am online and made by Alfred, though I could not reach my Drive script just now.", 0.92);
       }
     }
@@ -388,6 +477,10 @@
       if (!SR || muted || vexoSpeaking || busy) {
         if (!SR) setStatus("Use Chrome or Edge for voice");
         return;
+      }
+
+      if (conversationMode && Date.now() >= awakeUntil) {
+        conversationMode = false;
       }
 
       pauseMicForOutput();
@@ -407,11 +500,11 @@
         const matchedWake = wakeMatches.find(w => lower.includes(w));
 
         if (matchedWake) {
-          awakeUntil = now + VEXO_CONFIG.activeWindowMs;
+          awakeUntil = now + (conversationMode ? VEXO_CONFIG.conversationWindowMs : VEXO_CONFIG.activeWindowMs);
           const afterWake = lower.slice(lower.indexOf(matchedWake) + matchedWake.length).trim();
 
           if (!afterWake) {
-            setStatus("Awake — 15s window");
+            setStatus(getStatusLabel());
             speak(VEXO_CONFIG.wakeLine, 0.92);
             return;
           }
@@ -420,8 +513,8 @@
           return;
         }
 
-        if (now < awakeUntil) {
-          awakeUntil = now + VEXO_CONFIG.activeWindowMs;
+        if (conversationMode || now < awakeUntil) {
+          awakeUntil = now + (conversationMode ? VEXO_CONFIG.conversationWindowMs : VEXO_CONFIG.activeWindowMs);
           handleCommand(transcript);
         } else {
           setStatus('Say "Hey Vexo"');
@@ -442,7 +535,7 @@
         recognition.start();
         if (!vexoSpeaking && !busy) {
           mode = "listening";
-          setStatus(Date.now() < awakeUntil ? "Listening (15s active)" : 'Say "Hey Vexo"');
+          setStatus(getStatusLabel());
         }
       } catch (_) {}
     }
@@ -454,6 +547,7 @@
       muteBtn.classList.toggle("muted", muted);
 
       if (muted) {
+        conversationMode = false;
         awakeUntil = 0;
         vexoSpeaking = false;
         speakQueue = [];
@@ -498,7 +592,7 @@
           amp = (8 + wave * 36) * (0.35 + ttsEnergy);
         } else if (mode === "thinking") {
           amp = 10 + Math.sin(i * 0.4 + phase * 2) * 8;
-        } else if (mode === "listening" && Date.now() < awakeUntil) {
+        } else if (mode === "listening" && (conversationMode || Date.now() < awakeUntil)) {
           amp = 6 + Math.sin(i * 0.3 + phase * 1.5) * 4;
         } else {
           amp = 4 + Math.sin(i * 0.25 + phase) * 3;
