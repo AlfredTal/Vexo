@@ -3,630 +3,131 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vexo</title>
+  <title>Vexo Learn</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      height: 100vh;
-      overflow: hidden;
+      min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #07080c center/cover no-repeat;
+      background: #07080c;
       font-family: system-ui, -apple-system, sans-serif;
       color: #fff;
-      user-select: none;
+      padding: 24px;
     }
-    .backdrop {
-      position: fixed;
-      inset: 0;
-      background: radial-gradient(circle, rgba(7, 8, 12, 0.35) 0%, rgba(7, 8, 12, 0.9) 100%);
-      z-index: 1;
-    }
-    .stage {
-      position: relative;
-      width: 380px;
-      height: 380px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 2;
-    }
-    canvas {
-      position: absolute;
-      inset: 0;
+    .box {
       width: 100%;
-      height: 100%;
-    }
-    .avatar {
-      width: 176px;
-      height: 176px;
-      border-radius: 50%;
-      object-fit: cover;
-      z-index: 3;
-      background: #12151f;
-      border: 2px solid rgba(56, 189, 248, 0.55);
-      box-shadow: 0 0 36px rgba(56, 189, 248, 0.25);
-      transition: transform 0.08s ease-out;
-    }
-    .controls {
-      position: fixed;
-      bottom: 28px;
-      z-index: 4;
+      max-width: 440px;
+      background: #10131c;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 24px;
       display: flex;
-      align-items: center;
+      flex-direction: column;
+      gap: 14px;
+    }
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+    }
+    .status {
+      font-size: 13px;
+      color: #93c5fd;
+      min-height: 20px;
+    }
+    .actions {
+      display: flex;
       gap: 10px;
     }
-    .pill {
-      font-size: 12px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.78);
-      background: rgba(10, 12, 18, 0.72);
-      padding: 9px 16px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(8px);
-    }
-    button.mute-btn {
-      font-size: 12px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
+    button {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: #1d2436;
       color: #fff;
-      background: rgba(20, 24, 36, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      padding: 9px 14px;
-      border-radius: 999px;
+      font-size: 14px;
       cursor: pointer;
     }
-    button.mute-btn.muted {
-      border-color: rgba(248, 113, 113, 0.6);
-      color: #fca5a5;
+    button.primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+    }
+    .output {
+      background: #090b10;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #e5e7eb;
+      min-height: 76px;
+      white-space: pre-wrap;
     }
   </style>
 </head>
 <body>
-  <div class="backdrop"></div>
-
-  <div class="stage">
-    <canvas id="ring" width="380" height="380"></canvas>
-    <img id="avatar" class="avatar" alt="Vexo" />
+  <div class="box">
+    <h1>Vexo</h1>
+    <div id="status" class="status">Ready</div>
+    <div class="actions">
+      <button id="learnBtn" class="primary" type="button">Learn Next File</button>
+      <button id="statusBtn" type="button">Check Status</button>
+    </div>
+    <div id="output" class="output">Waiting for action...</div>
   </div>
-
-  <div class="controls">
-    <div id="status" class="pill">Tap screen to wake Vexo</div>
-    <button id="muteBtn" class="mute-btn" type="button">Mic On</button>
-  </div>
-
-  <audio id="clipPlayer"></audio>
 
   <script>
     const VEXO_CONFIG = {
       execUrl: "https://script.google.com/macros/s/AKfycbzeEeLkaBs_U167fJ5CGYyYFfOWW1TDo7PrC8z_ohWkOuPApoozuqUEycawI2a7AYv7/exec",
-      token: "Vexo-110112-project-2",
-      activeWindowMs: 15000,
-      conversationWindowMs: 120000,
-      wakeLine: "Hello. Vexo online. Made by Alfred.",
-      convoStartLine: "Conversation mode active. Go ahead.",
-      convoStopLine: "Conversation mode ended."
+      token: "Vexo-110112-project-2"
     };
 
-    const canvas = document.getElementById("ring");
-    const ctx = canvas.getContext("2d");
-    const avatarEl = document.getElementById("avatar");
     const statusEl = document.getElementById("status");
-    const muteBtn = document.getElementById("muteBtn");
-    const clipPlayer = document.getElementById("clipPlayer");
+    const outputEl = document.getElementById("output");
+    const learnBtn = document.getElementById("learnBtn");
+    const statusBtn = document.getElementById("statusBtn");
 
-    let assets = {};
-    let audioCtx, analyser, dataArray;
-    let recognition;
-    let started = false;
-    let muted = false;
-    let awakeUntil = 0;
-    let conversationMode = false;
-    let mode = "idle";
-    let ttsEnergy = 0;
-    let phase = 0;
-    let busy = false;
-    let vexoSpeaking = false;
-    let speakQueue = [];
-    let chunkTimer = null;
-    let restartTimer = null;
-    let selectedVoice = null;
-
-    function pickVoice() {
-      if (!("speechSynthesis" in window)) return;
-      const voices = window.speechSynthesis.getVoices();
-      if (!voices || !voices.length) return;
-      selectedVoice =
-        voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en") && v.localService) ||
-        voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en")) ||
-        voices[0];
-    }
-
-    if ("speechSynthesis" in window) {
-      pickVoice();
-      window.speechSynthesis.onvoiceschanged = pickVoice;
-    }
-
-    function getStatusLabel() {
-      if (conversationMode && Date.now() < awakeUntil) {
-        return "Conversation Mode Active";
-      }
-      if (Date.now() < awakeUntil) {
-        return "Listening (15s active)";
-      }
-      return 'Say "Hey Vexo"';
-    }
-
-    function setStatus(text) {
-      statusEl.textContent = text;
-    }
-
-    function clearTimers() {
-      if (chunkTimer) {
-        clearTimeout(chunkTimer);
-        chunkTimer = null;
-      }
-      if (restartTimer) {
-        clearTimeout(restartTimer);
-        restartTimer = null;
-      }
-    }
-
-    function pauseMicForOutput() {
-      clearTimers();
-      if (recognition) {
-        try { recognition.onresult = null; } catch (_) {}
-        try { recognition.onend = null; } catch (_) {}
-        try { recognition.onerror = null; } catch (_) {}
-        try { recognition.stop(); } catch (_) {}
-        try { recognition.abort(); } catch (_) {}
-        recognition = null;
-      }
-    }
-
-    function resumeMicAfterOutput() {
-      clearTimers();
-      if (!started || muted || vexoSpeaking || busy) return;
-      restartTimer = setTimeout(() => {
-        if (!muted && started && !vexoSpeaking && !busy) {
-          startRecognizer();
-        }
-      }, 650);
-    }
-
-    async function callBackend(action, extra = {}) {
-      const res = await fetch(VEXO_CONFIG.execUrl, {
-        method: "POST",
-        redirect: "follow",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          token: VEXO_CONFIG.token,
-          action,
-          ...extra
-        })
-      });
-      const text = await res.text();
-      return JSON.parse(text);
-    }
-
-    async function loadDriveAssets() {
-      try {
-        const data = await callBackend("assets");
-        if (!data.ok || !data.assets) return;
-        assets = data.assets;
-
-        const avatarKey = Object.keys(assets).find(k => k.includes("avatar") || k.includes("vexo") || k.includes("logo"));
-        if (avatarKey) avatarEl.src = assets[avatarKey];
-
-        const bgKey = Object.keys(assets).find(k => k.includes("bg") || k.includes("back"));
-        if (bgKey) document.body.style.backgroundImage = `url("${assets[bgKey]}")`;
-      } catch (_) {}
-    }
-
-    function splitIntoChunks(text) {
-      const cleaned = String(text).replace(/\s+/g, " ").trim();
-      if (!cleaned) return [];
-      const parts = cleaned.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [cleaned];
-      const chunks = [];
-      for (const part of parts) {
-        const trimmed = part.trim();
-        if (!trimmed) continue;
-        if (trimmed.length <= 140) {
-          chunks.push(trimmed);
-        } else {
-          const words = trimmed.split(" ");
-          let current = "";
-          for (const w of words) {
-            if ((current + " " + w).trim().length > 140) {
-              if (current) chunks.push(current.trim());
-              current = w;
-            } else {
-              current = (current + " " + w).trim();
-            }
-          }
-          if (current) chunks.push(current);
-        }
-      }
-      return chunks;
-    }
-
-    function finishSpeakingQueue() {
-      if (chunkTimer) {
-        clearTimeout(chunkTimer);
-        chunkTimer = null;
-      }
-      speakQueue = [];
-      vexoSpeaking = false;
-      ttsEnergy = 0;
-      mode = busy ? "thinking" : "listening";
-      setStatus(getStatusLabel());
-      resumeMicAfterOutput();
-    }
-
-    function playNextChunk(rate) {
-      if (chunkTimer) {
-        clearTimeout(chunkTimer);
-        chunkTimer = null;
-      }
-
-      if (muted) {
-        speakQueue = [];
-        vexoSpeaking = false;
-        ttsEnergy = 0;
-        return;
-      }
-
-      if (!speakQueue.length) {
-        finishSpeakingQueue();
-        return;
-      }
-
-      const chunk = speakQueue.shift();
-      const utter = new SpeechSynthesisUtterance(chunk);
-      if (!selectedVoice) pickVoice();
-      if (selectedVoice) utter.voice = selectedVoice;
-      utter.rate = rate;
-      utter.pitch = 0.92;
-
-      let advanced = false;
-      const moveNext = () => {
-        if (advanced) return;
-        advanced = true;
-        if (chunkTimer) {
-          clearTimeout(chunkTimer);
-          chunkTimer = null;
-        }
-        setTimeout(() => playNextChunk(rate), 120);
-      };
-
-      const estimatedMs = Math.max(3500, (chunk.split(/\s+/).length / 1.8) * 1000 + 2500);
-      chunkTimer = setTimeout(moveNext, estimatedMs);
-
-      utter.onstart = () => {
-        ttsEnergy = 1.0;
-      };
-
-      utter.onboundary = () => {
-        ttsEnergy = 1.0;
-      };
-
-      utter.onend = moveNext;
-      utter.onerror = moveNext;
-
+    function speak(text) {
+      if (!("speechSynthesis" in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 0.95;
       window.speechSynthesis.speak(utter);
     }
 
-    function speak(text, rate = 0.92) {
-      const chunks = splitIntoChunks(text);
-      if (!chunks.length) {
-        resumeMicAfterOutput();
-        return;
-      }
-      pauseMicForOutput();
-      speakQueue = chunks;
-      vexoSpeaking = true;
-      mode = "speaking_tts";
-      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-        window.speechSynthesis.cancel();
-      }
-      setTimeout(() => {
-        if (vexoSpeaking && !muted) {
-          playNextChunk(rate);
-        }
-      }, 220);
-    }
-
-    function initAudioGraph() {
-      if (audioCtx) return;
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.84;
-      dataArray = new Uint8Array(analyser.frequencyBinCount);
-
-      const src = audioCtx.createMediaElementSource(clipPlayer);
-      src.connect(analyser);
-      analyser.connect(audioCtx.destination);
-    }
-
-    async function handleCommand(rawText) {
-      if (busy || vexoSpeaking) return;
-      const clean = rawText.trim().toLowerCase();
-      if (!clean) return;
-
-      if (
-        clean.includes("stop conversation") ||
-        clean.includes("exit conversation") ||
-        clean.includes("end conversation") ||
-        clean === "sleep" ||
-        clean === "go to sleep"
-      ) {
-        conversationMode = false;
-        awakeUntil = 0;
-        setStatus('Say "Hey Vexo"');
-        speak(VEXO_CONFIG.convoStopLine, 0.92);
-        return;
-      }
-
-      if (
-        clean.includes("conversation mode") ||
-        clean.includes("start conversation") ||
-        clean.includes("chat mode")
-      ) {
-        conversationMode = true;
-        awakeUntil = Date.now() + VEXO_CONFIG.conversationWindowMs;
-        setStatus("Conversation Mode Active");
-        speak(VEXO_CONFIG.convoStartLine, 0.92);
-        return;
-      }
-
-      if (conversationMode) {
-        awakeUntil = Date.now() + VEXO_CONFIG.conversationWindowMs;
-      } else {
-        awakeUntil = Date.now() + VEXO_CONFIG.activeWindowMs;
-      }
-
-      busy = true;
-      mode = "thinking";
-      pauseMicForOutput();
+    async function runAction(action) {
+      learnBtn.disabled = true;
+      statusBtn.disabled = true;
+      statusEl.textContent = action === "status" ? "Checking learned log..." : "Learning from Vexo-Learn...";
 
       try {
-        if (
-          clean.includes("what is inside") ||
-          clean.includes("what's inside") ||
-          clean.includes("list files") ||
-          clean.includes("check folder") ||
-          clean.includes("in your folder") ||
-          clean.includes("inside your folder") ||
-          clean.includes("in the folder") ||
-          clean.includes("inside the folder")
-        ) {
-          setStatus("Checking Vexo Have Learned...");
-          const res = await callBackend("list_learned");
-          const reply = (res && res.reply) ? res.reply : "Vexo Have Learned is empty right now.";
-          setStatus(getStatusLabel());
-          busy = false;
-          speak(reply, 0.92);
-          return;
-        }
-
-        if (
-          clean.startsWith("generate ") ||
-          clean.includes("create a file") ||
-          clean.includes("make a python") ||
-          clean.includes("sample python") ||
-          clean.includes("place it inside") ||
-          clean.includes("put it inside") ||
-          clean.includes("save it in") ||
-          clean.includes("inside the folder") ||
-          clean.includes("in the folder") ||
-          clean.includes("inside your folder") ||
-          clean.includes("in your folder")
-        ) {
-          setStatus("Saving to Vexo Have Learned...");
-          const res = await callBackend("save_to_learned", {
-            prompt: rawText
-          });
-          const reply = (res && res.reply) ? res.reply : "Could not save to Vexo Have Learned.";
-          setStatus(getStatusLabel());
-          busy = false;
-          speak(reply, 0.92);
-          return;
-        }
-
-        if (clean.includes("learn") || clean.includes("study") || clean.includes("folder")) {
-          setStatus("Checking Vexo Learn folder...");
-          const res = await callBackend("learn");
-          const reply = (res && res.reply) ? res.reply : "I have nothing to learn.";
-          setStatus(getStatusLabel());
-          busy = false;
-          speak(reply, 0.92);
-          return;
-        }
-
-        if (clean.includes("status") || clean.includes("progress") || clean.includes("learned")) {
-          setStatus("Checking learned folder...");
-          const res = await callBackend("status");
-          const reply = (res && res.reply) ? res.reply : "I have nothing to learn.";
-          setStatus(getStatusLabel());
-          busy = false;
-          speak(reply, 0.92);
-          return;
-        }
-
-        setStatus("Vexo replying...");
-        const res = await callBackend("chat", { prompt: rawText });
-        const reply = (res && res.ok && res.reply)
-          ? res.reply
-          : "Hello. My Drive folders are empty right now, but I am online and made by Alfred.";
-        setStatus(getStatusLabel());
-        busy = false;
-        speak(reply, 0.92);
-      } catch (_) {
-        busy = false;
-        setStatus(getStatusLabel());
-        speak("I am online and made by Alfred, though I could not reach my Drive script just now.", 0.92);
+        const res = await fetch(VEXO_CONFIG.execUrl, {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            token: VEXO_CONFIG.token,
+            action
+          })
+        });
+        const data = JSON.parse(await res.text());
+        const msg = data.reply || data.error || "No response.";
+        outputEl.textContent = msg;
+        statusEl.textContent = data.ok ? "Done" : "Error";
+        speak(msg);
+      } catch (err) {
+        outputEl.textContent = err.message;
+        statusEl.textContent = "Request failed";
+      } finally {
+        learnBtn.disabled = false;
+        statusBtn.disabled = false;
       }
     }
 
-    function startRecognizer() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR || muted || vexoSpeaking || busy) {
-        if (!SR) setStatus("Use Chrome or Edge for voice");
-        return;
-      }
-
-      if (conversationMode && Date.now() >= awakeUntil) {
-        conversationMode = false;
-      }
-
-      pauseMicForOutput();
-
-      recognition = new SR();
-      recognition.continuous = false;
-      recognition.interimResults = false;
-      recognition.lang = "en-US";
-
-      recognition.onresult = (event) => {
-        if (muted || vexoSpeaking || busy) return;
-        const transcript = event.results[event.results.length - 1][0].transcript.trim();
-        const lower = transcript.toLowerCase();
-        const now = Date.now();
-
-        const wakeMatches = ["hey vexo", "hey veko", "hey vex o", "hey back so", "a vexo", "vexo"];
-        const matchedWake = wakeMatches.find(w => lower.includes(w));
-
-        if (matchedWake) {
-          awakeUntil = now + (conversationMode ? VEXO_CONFIG.conversationWindowMs : VEXO_CONFIG.activeWindowMs);
-          const afterWake = lower.slice(lower.indexOf(matchedWake) + matchedWake.length).trim();
-
-          if (!afterWake) {
-            setStatus(getStatusLabel());
-            speak(VEXO_CONFIG.wakeLine, 0.92);
-            return;
-          }
-
-          handleCommand(afterWake);
-          return;
-        }
-
-        if (conversationMode || now < awakeUntil) {
-          awakeUntil = now + (conversationMode ? VEXO_CONFIG.conversationWindowMs : VEXO_CONFIG.activeWindowMs);
-          handleCommand(transcript);
-        } else {
-          setStatus('Say "Hey Vexo"');
-        }
-      };
-
-      recognition.onend = () => {
-        if (!muted && started && !vexoSpeaking && !busy) {
-          restartTimer = setTimeout(() => {
-            if (!muted && started && !vexoSpeaking && !busy) {
-              startRecognizer();
-            }
-          }, 450);
-        }
-      };
-
-      try {
-        recognition.start();
-        if (!vexoSpeaking && !busy) {
-          mode = "listening";
-          setStatus(getStatusLabel());
-        }
-      } catch (_) {}
-    }
-
-    muteBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      muted = !muted;
-      muteBtn.textContent = muted ? "Muted" : "Mic On";
-      muteBtn.classList.toggle("muted", muted);
-
-      if (muted) {
-        conversationMode = false;
-        awakeUntil = 0;
-        vexoSpeaking = false;
-        speakQueue = [];
-        clearTimers();
-        mode = "idle";
-        window.speechSynthesis.cancel();
-        pauseMicForOutput();
-        setStatus("Mic muted");
-      } else if (started) {
-        startRecognizer();
-      }
-    });
-
-    function drawVisualizer() {
-      requestAnimationFrame(drawVisualizer);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
-      const baseRadius = 96;
-      const bars = 108;
-
-      const speed = mode === "thinking" ? 0.08 : mode === "idle" ? 0.015 : 0.04;
-      phase += speed;
-
-      if (analyser && mode === "speaking_clip") {
-        analyser.getByteFrequencyData(dataArray);
-      }
-
-      ttsEnergy *= 0.85;
-      let totalAmp = 0;
-
-      for (let i = 0; i < bars; i++) {
-        const angle = (i / bars) * Math.PI * 2 - Math.PI / 2;
-        let amp = 0;
-
-        if (mode === "speaking_clip" && dataArray) {
-          const bin = dataArray[i % 64];
-          amp = (bin / 255) * 64;
-        } else if (mode === "speaking_tts") {
-          const wave = Math.sin(i * 0.35 + phase * 3) * 0.5 + 0.5;
-          amp = (8 + wave * 36) * (0.35 + ttsEnergy);
-        } else if (mode === "thinking") {
-          amp = 10 + Math.sin(i * 0.4 + phase * 2) * 8;
-        } else if (mode === "listening" && (conversationMode || Date.now() < awakeUntil)) {
-          amp = 6 + Math.sin(i * 0.3 + phase * 1.5) * 4;
-        } else {
-          amp = 4 + Math.sin(i * 0.25 + phase) * 3;
-        }
-
-        totalAmp += amp;
-
-        const r1 = baseRadius;
-        const r2 = baseRadius + Math.max(3, amp);
-
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
-        ctx.lineTo(cx + Math.cos(angle) * r2, cy + Math.sin(angle) * r2);
-        ctx.strokeStyle = `hsla(${192 + amp * 0.65}, 100%, 60%, 0.9)`;
-        ctx.lineWidth = 2.6;
-        ctx.lineCap = "round";
-        ctx.stroke();
-      }
-
-      const scale = 1 + (totalAmp / bars) * 0.0022;
-      avatarEl.style.transform = `scale(${scale.toFixed(3)})`;
-    }
-
-    document.body.addEventListener("click", async () => {
-      if (started) return;
-      started = true;
-      awakeUntil = Date.now() + VEXO_CONFIG.activeWindowMs;
-      setStatus("Waking Vexo...");
-      initAudioGraph();
-      await loadDriveAssets();
-      speak(VEXO_CONFIG.wakeLine, 0.92);
-    });
-
-    drawVisualizer();
+    learnBtn.addEventListener("click", () => runAction("learn"));
+    statusBtn.addEventListener("click", () => runAction("status"));
   </script>
 </body>
 </html>
