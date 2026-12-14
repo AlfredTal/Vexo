@@ -126,24 +126,41 @@
     let phase = 0;
     let busy = false;
     let vexoSpeaking = false;
+    let speakQueue = [];
+    let chunkTimer = null;
+    let restartTimer = null;
 
     function setStatus(text) {
       statusEl.textContent = text;
     }
 
+    function clearTimers() {
+      if (chunkTimer) {
+        clearTimeout(chunkTimer);
+        chunkTimer = null;
+      }
+      if (restartTimer) {
+        clearTimeout(restartTimer);
+        restartTimer = null;
+      }
+    }
+
     function pauseMicForOutput() {
+      clearTimers();
       if (recognition) {
+        try { recognition.onend = null; } catch (_) {}
         try { recognition.abort(); } catch (_) {}
       }
     }
 
     function resumeMicAfterOutput() {
-      if (!started || muted || vexoSpeaking) return;
-      setTimeout(() => {
-        if (!muted && started && !vexoSpeaking) {
+      clearTimers();
+      if (!started || muted || vexoSpeaking || busy) return;
+      restartTimer = setTimeout(() => {
+        if (!muted && started && !vexoSpeaking && !busy) {
           startRecognizer();
         }
-      }, 250);
+      }, 450);
     }
 
     async function callBackend(action, extra = {}) {
@@ -175,40 +192,113 @@
       } catch (_) {}
     }
 
-    function speak(text, rate = 0.95) {
-      if (!text) {
-        resumeMicAfterOutput();
+    function splitIntoChunks(text) {
+      const cleaned = String(text).replace(/\s+/g, " ").trim();
+      if (!cleaned) return [];
+      const parts = cleaned.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [cleaned];
+      const chunks = [];
+      for (const part of parts) {
+        const trimmed = part.trim();
+        if (!trimmed) continue;
+        if (trimmed.length <= 160) {
+          chunks.push(trimmed);
+        } else {
+          const words = trimmed.split(" ");
+          let current = "";
+          for (const w of words) {
+            if ((current + " " + w).trim().length > 160) {
+              if (current) chunks.push(current.trim());
+              current = w;
+            } else {
+              current = (current + " " + w).trim();
+            }
+          }
+          if (current) chunks.push(current);
+        }
+      }
+      return chunks;
+    }
+
+    function finishSpeakingQueue() {
+      if (chunkTimer) {
+        clearTimeout(chunkTimer);
+        chunkTimer = null;
+      }
+      speakQueue = [];
+      vexoSpeaking = false;
+      ttsEnergy = 0;
+      mode = busy ? "thinking" : "listening";
+      setStatus(Date.now() < awakeUntil ? "Listening (15s active)" : 'Say "Hey Vexo"');
+      resumeMicAfterOutput();
+    }
+
+    function playNextChunk(rate) {
+      if (chunkTimer) {
+        clearTimeout(chunkTimer);
+        chunkTimer = null;
+      }
+
+      if (muted) {
+        speakQueue = [];
+        vexoSpeaking = false;
+        ttsEnergy = 0;
         return;
       }
-      vexoSpeaking = true;
-      mode = "speaking_tts";
-      pauseMicForOutput();
-      window.speechSynthesis.cancel();
 
-      const utter = new SpeechSynthesisUtterance(text);
+      if (!speakQueue.length) {
+        finishSpeakingQueue();
+        return;
+      }
+
+      const chunk = speakQueue.shift();
+      const utter = new SpeechSynthesisUtterance(chunk);
       utter.rate = rate;
       utter.pitch = 0.92;
+
+      let advanced = false;
+      const moveNext = () => {
+        if (advanced) return;
+        advanced = true;
+        if (chunkTimer) {
+          clearTimeout(chunkTimer);
+          chunkTimer = null;
+        }
+        playNextChunk(rate);
+      };
+
+      const estimatedMs = Math.max(2500, (chunk.split(/\s+/).length / 2.2) * 1000 + 1500);
+      chunkTimer = setTimeout(moveNext, estimatedMs);
+
+      utter.onstart = () => {
+        ttsEnergy = 1.0;
+      };
 
       utter.onboundary = () => {
         ttsEnergy = 1.0;
       };
 
-      utter.onend = () => {
-        vexoSpeaking = false;
-        ttsEnergy = 0;
-        mode = busy ? "thinking" : "listening";
-        setStatus(Date.now() < awakeUntil ? "Listening (15s active)" : 'Say "Hey Vexo"');
-        resumeMicAfterOutput();
-      };
-
-      utter.onerror = () => {
-        vexoSpeaking = false;
-        ttsEnergy = 0;
-        mode = busy ? "thinking" : "listening";
-        resumeMicAfterOutput();
-      };
+      utter.onend = moveNext;
+      utter.onerror = moveNext;
 
       window.speechSynthesis.speak(utter);
+    }
+
+    function speak(text, rate = 0.95) {
+      const chunks = splitIntoChunks(text);
+      if (!chunks.length) {
+        resumeMicAfterOutput();
+        return;
+      }
+      pauseMicForOutput();
+      speakQueue = chunks;
+      vexoSpeaking = true;
+      mode = "speaking_tts";
+      window.speechSynthesis.cancel();
+      setTimeout(() => {
+        if (vexoSpeaking && !muted) {
+          playNextChunk(rate);
+        }
+      }, 120);
     }
 
     function initAudioGraph() {
@@ -231,6 +321,7 @@
 
       busy = true;
       mode = "thinking";
+      pauseMicForOutput();
 
       try {
         if (clean.includes("learn") || clean.includes("study") || clean.includes("folder")) {
@@ -270,14 +361,12 @@
 
     function startRecognizer() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR || muted || vexoSpeaking) {
+      if (!SR || muted || vexoSpeaking || busy) {
         if (!SR) setStatus("Use Chrome or Edge for voice");
         return;
       }
 
-      try {
-        if (recognition) recognition.abort();
-      } catch (_) {}
+      pauseMicForOutput();
 
       recognition = new SR();
       recognition.continuous = false;
@@ -285,7 +374,7 @@
       recognition.lang = "en-US";
 
       recognition.onresult = (event) => {
-        if (muted || vexoSpeaking) return;
+        if (muted || vexoSpeaking || busy) return;
         const transcript = event.results[event.results.length - 1][0].transcript.trim();
         const lower = transcript.toLowerCase();
         const now = Date.now();
@@ -316,12 +405,12 @@
       };
 
       recognition.onend = () => {
-        if (!muted && started && !vexoSpeaking) {
-          setTimeout(() => {
-            if (!muted && started && !vexoSpeaking) {
-              try { recognition.start(); } catch (_) {}
+        if (!muted && started && !vexoSpeaking && !busy) {
+          restartTimer = setTimeout(() => {
+            if (!muted && started && !vexoSpeaking && !busy) {
+              startRecognizer();
             }
-          }, 180);
+          }, 300);
         }
       };
 
@@ -343,9 +432,14 @@
       if (muted) {
         awakeUntil = 0;
         vexoSpeaking = false;
+        speakQueue = [];
+        clearTimers();
         mode = "idle";
         window.speechSynthesis.cancel();
-        try { recognition.abort(); } catch (_) {}
+        if (recognition) {
+          try { recognition.onend = null; } catch (_) {}
+          try { recognition.abort(); } catch (_) {}
+        }
         setStatus("Mic muted");
       } else if (started) {
         startRecognizer();
