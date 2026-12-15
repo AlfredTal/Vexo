@@ -658,7 +658,7 @@
       <div class="loader-note">
         Say <strong>Vexo</strong> before every command. To talk continuously without saying his name each time, say <strong>start conversation</strong>, and say <strong>end conversation</strong> to go back to saying his name.
       </div>
-      <div id="loaderSub" class="loader-sub">Loading assets... Start available in 5s</div>
+      <div id="loaderSub" class="loader-sub">Checking models &amp; assets... Start available in 5s</div>
       <button id="startBtn" class="start-btn" type="button" disabled>Start (5)</button>
     </div>
   </div>
@@ -826,6 +826,7 @@
 
     let assets = {};
     let assetsReady = false;
+    let modelsChecked = false;
     let audioCtx, analyser, dataArray;
     let micStream, micSource, micAnalyser, micData;
     let micLevel = 0;
@@ -884,7 +885,7 @@
       localStorage.setItem("vexo_model_cooldowns", JSON.stringify(clean));
     }
 
-    function syncModelStatusesFromBackend(activeModel, statusesObj) {
+    function syncModelStatusesFromBackend(activeModel, statusesObj, allowOverrideSelected = false) {
       const now = Date.now();
       if (statusesObj && typeof statusesObj === "object") {
         for (const m of VEXO_CONFIG.modelRanking) {
@@ -899,8 +900,11 @@
       }
       if (activeModel && VEXO_CONFIG.modelRanking.indexOf(activeModel) !== -1) {
         delete modelCooldownUntil[activeModel];
-        selectedModel = activeModel;
-        localStorage.setItem("vexo_selected_model", selectedModel);
+        const selectedOnCooldown = (modelCooldownUntil[selectedModel] || 0) > now;
+        if (allowOverrideSelected || selectedOnCooldown) {
+          selectedModel = activeModel;
+          localStorage.setItem("vexo_selected_model", selectedModel);
+        }
       }
       saveCooldowns();
       renderModelList();
@@ -1321,7 +1325,7 @@
       const text = await res.text();
       const parsed = JSON.parse(text);
       if (parsed && (parsed.activeModel || parsed.modelStatuses)) {
-        syncModelStatusesFromBackend(parsed.activeModel, parsed.modelStatuses);
+        syncModelStatusesFromBackend(parsed.activeModel, parsed.modelStatuses, false);
       }
       return parsed;
     }
@@ -1361,6 +1365,17 @@
           }
         }
         assetsReady = true;
+      } catch (_) {}
+    }
+
+    async function precheckModelsOnLoad() {
+      if (modelsChecked) return;
+      try {
+        const data = await callBackend("check_models");
+        if (data && data.ok) {
+          syncModelStatusesFromBackend(data.activeModel, data.modelStatuses, false);
+          modelsChecked = true;
+        }
       } catch (_) {}
     }
 
@@ -1676,263 +1691,4 @@
     function startRecognizer() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR || muted || vexoSpeaking || busy || learningLock) {
-        if (!SR) setStatus("Use Chrome or Edge for voice");
-        return;
-      }
-
-      if (conversationMode && Date.now() >= awakeUntil) {
-        conversationMode = false;
-      }
-
-      pauseMicForOutput();
-
-      recognition = new SR();
-      recognition.continuous = false;
-      recognition.interimResults = false;
-      recognition.lang = "en-US";
-
-      recognition.onresult = (event) => {
-        if (muted || vexoSpeaking || busy) return;
-        const transcript = event.results[event.results.length - 1][0].transcript.trim();
-        const lower = transcript.toLowerCase();
-        const now = Date.now();
-
-        if (learningLock && isLearningCommandText(lower)) {
-          return;
-        }
-
-        const wakeMatches = ["hey vexo", "hey veko", "hey vex o", "hey back so", "a vexo", "vexo"];
-        const matchedWake = wakeMatches.find(w => lower.includes(w));
-
-        if (matchedWake) {
-          awakeUntil = now + (conversationMode ? VEXO_CONFIG.conversationWindowMs : VEXO_CONFIG.activeWindowMs);
-          const afterWake = lower.slice(lower.indexOf(matchedWake) + matchedWake.length).trim();
-
-          if (!afterWake) {
-            setStatus(getStatusLabel());
-            speak(VEXO_CONFIG.wakeLine, 0.92);
-            return;
-          }
-
-          handleCommand(afterWake, false);
-          return;
-        }
-
-        if (conversationMode || now < awakeUntil) {
-          awakeUntil = now + (conversationMode ? VEXO_CONFIG.conversationWindowMs : VEXO_CONFIG.activeWindowMs);
-          handleCommand(transcript, false);
-        } else {
-          setStatus('Say "Vexo"');
-        }
-      };
-
-      recognition.onend = () => {
-        if (!muted && started && !vexoSpeaking && !busy && !learningLock) {
-          restartTimer = setTimeout(() => {
-            if (!muted && started && !vexoSpeaking && !busy && !learningLock) {
-              startRecognizer();
-            }
-          }, 450);
-        }
-      };
-
-      try {
-        recognition.start();
-        if (!vexoSpeaking && !busy && !learningLock) {
-          mode = "listening";
-          setStatus(getStatusLabel());
-        }
-      } catch (_) {}
-    }
-
-    muteBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      muted = !muted;
-      muteBtn.textContent = muted ? "Muted" : "Mic On";
-      muteBtn.classList.toggle("muted", muted);
-
-      if (muted) {
-        conversationMode = false;
-        awakeUntil = 0;
-        vexoSpeaking = false;
-        speakQueue = [];
-        clearTimers();
-        mode = "idle";
-        window.speechSynthesis.cancel();
-        pauseMicForOutput();
-        setStatus("Mic muted");
-      } else if (started) {
-        initMicMeter();
-        startRecognizer();
-      }
-    });
-
-    function sampleMicVolume() {
-      if (!micAnalyser || muted || vexoSpeaking || busy) {
-        micLevel *= 0.82;
-        return micLevel;
-      }
-      micAnalyser.getByteFrequencyData(micData);
-      let sum = 0;
-      const bins = Math.min(48, micData.length);
-      for (let i = 0; i < bins; i++) {
-        sum += micData[i];
-      }
-      const avg = sum / bins;
-      const normalized = Math.min(1, Math.max(0, (avg - 14) / 85));
-      micLevel = micLevel * 0.65 + normalized * 0.35;
-      return micLevel;
-    }
-
-    function drawAshes() {
-      ashCtx.clearRect(0, 0, ashCanvas.width, ashCanvas.height);
-      if (!ashParticles.length) return;
-
-      for (let i = ashParticles.length - 1; i >= 0; i--) {
-        const p = ashParticles[i];
-        p.x += p.vx + Math.sin(p.y * 0.04) * 0.35;
-        p.y += p.vy;
-        p.alpha -= p.decay;
-
-        if (p.alpha <= 0) {
-          ashParticles.splice(i, 1);
-          continue;
-        }
-
-        ashCtx.beginPath();
-        ashCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ashCtx.fillStyle = `hsla(${p.hue}, 95%, ${p.light}%, ${p.alpha})`;
-        ashCtx.fill();
-      }
-    }
-
-    function drawVisualizer() {
-      requestAnimationFrame(drawVisualizer);
-      drawAshes();
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
-      const baseRadius = 96;
-      const bars = 108;
-
-      const userTurn =
-        !vexoSpeaking &&
-        !busy &&
-        !muted &&
-        mode === "listening" &&
-        (conversationMode || Date.now() < awakeUntil);
-
-      const targetHue = userTurn ? (baseHue + 46) % 360 : baseHue;
-      const targetLight = userTurn ? Math.min(82, baseLight + 8) : baseLight;
-
-      let hueDiff = targetHue - currentRingHue;
-      if (hueDiff > 180) hueDiff -= 360;
-      if (hueDiff < -180) hueDiff += 360;
-      currentRingHue = (currentRingHue + hueDiff * 0.07 + 360) % 360;
-      currentRingLight += (targetLight - currentRingLight) * 0.07;
-
-      const speed = mode === "thinking" ? 0.08 : mode === "idle" ? 0.015 : 0.04;
-      phase += speed;
-
-      if (analyser && mode === "speaking_clip") {
-        analyser.getByteFrequencyData(dataArray);
-      }
-
-      const liveMic = sampleMicVolume();
-      ttsEnergy *= 0.85;
-      let totalAmp = 0;
-
-      for (let i = 0; i < bars; i++) {
-        const angle = (i / bars) * Math.PI * 2 - Math.PI / 2;
-        let amp = 0;
-
-        if (mode === "speaking_clip" && dataArray) {
-          const bin = dataArray[i % 64];
-          amp = (bin / 255) * 64;
-        } else if (mode === "speaking_tts") {
-          const wave = Math.sin(i * 0.35 + phase * 3) * 0.5 + 0.5;
-          amp = (8 + wave * 36) * (0.35 + ttsEnergy);
-        } else if (mode === "thinking") {
-          amp = 10 + Math.sin(i * 0.4 + phase * 2) * 8;
-        } else if (userTurn) {
-          const ripple = Math.sin(i * 0.28 + phase * 1.8) * 0.5 + 0.5;
-          amp = 5 + ripple * 5 + liveMic * (28 + ripple * 26);
-        } else {
-          amp = 4 + Math.sin(i * 0.25 + phase) * 3;
-        }
-
-        totalAmp += amp;
-
-        const r1 = baseRadius;
-        const r2 = baseRadius + Math.max(3, amp);
-
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
-        ctx.lineTo(cx + Math.cos(angle) * r2, cy + Math.sin(angle) * r2);
-        ctx.strokeStyle = `hsla(${(currentRingHue + amp * 0.45) % 360}, ${baseSat}%, ${currentRingLight}%, 0.92)`;
-        ctx.lineWidth = 2.6;
-        ctx.lineCap = "round";
-        ctx.stroke();
-      }
-
-      const scale = 1 + (totalAmp / bars) * 0.0022;
-      avatarEl.style.transform = `scale(${scale.toFixed(3)})`;
-    }
-
-    function startCountdown() {
-      let remaining = 5;
-      startBtn.disabled = true;
-      startBtn.textContent = `Start (${remaining})`;
-      loaderSub.textContent = `Preloading assets... Start available in ${remaining}s`;
-
-      const timer = setInterval(() => {
-        remaining -= 1;
-        if (remaining > 0) {
-          startBtn.textContent = `Start (${remaining})`;
-          loaderSub.textContent = `Preloading assets... Start available in ${remaining}s`;
-        } else {
-          clearInterval(timer);
-          startBtn.disabled = false;
-          startBtn.textContent = "Start";
-          loaderSub.textContent = assetsReady ? "Assets ready" : "Ready to start";
-        }
-      }, 1000);
-    }
-
-    startBtn.addEventListener("click", async () => {
-      if (startBtn.disabled || started) return;
-      started = true;
-      awakeUntil = Date.now() + VEXO_CONFIG.activeWindowMs;
-      loaderScreen.classList.add("fade-out");
-      setStatus("Waking Vexo...");
-      initAudioGraph();
-      await initMicMeter();
-      await loadDriveAssets();
-      speak(VEXO_CONFIG.wakeLine, 0.92);
-    });
-
-    document.body.addEventListener("click", (e) => {
-      if (
-        e.target.closest("#chatDrawer") ||
-        e.target.closest("#settingsPanel") ||
-        e.target.closest("#chatToggleBtn") ||
-        e.target.closest("#settingsToggleBtn") ||
-        e.target.closest("#muteBtn") ||
-        e.target.closest("#loaderScreen")
-      ) {
-        return;
-      }
-      settingsPanel.classList.remove("open");
-    });
-
-    loadDriveAssets().then(() => {
-      if (!startBtn.disabled) {
-        loaderSub.textContent = "Assets ready";
-      }
-    });
-    startCountdown();
-    drawVisualizer();
-  </script>
-</body>
-</html>
+        if (!SR) setStatus("Use Chrome or Edge
