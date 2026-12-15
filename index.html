@@ -7,12 +7,14 @@
   <style>
     :root {
       --hue: 198;
-      --accent: hsl(var(--hue), 95%, 60%);
+      --sat: 95%;
+      --light: 60%;
+      --accent: hsl(var(--hue), var(--sat), var(--light));
       --accent-bright: hsl(var(--hue), 100%, 72%);
       --accent-deep: hsl(var(--hue), 85%, 42%);
-      --accent-soft: hsla(var(--hue), 95%, 60%, 0.18);
-      --accent-border: hsla(var(--hue), 95%, 60%, 0.45);
-      --accent-glow: hsla(var(--hue), 95%, 60%, 0.32);
+      --accent-soft: hsla(var(--hue), var(--sat), var(--light), 0.18);
+      --accent-border: hsla(var(--hue), var(--sat), var(--light), 0.45);
+      --accent-glow: hsla(var(--hue), var(--sat), var(--light), 0.32);
     }
 
     * {
@@ -282,10 +284,10 @@
       position: fixed;
       top: 60px;
       right: 16px;
-      width: 224px;
+      width: 268px;
       max-height: calc(100dvh - 76px);
       overflow-y: auto;
-      background: rgba(10, 13, 22, 0.92);
+      background: rgba(10, 13, 22, 0.94);
       border: 1px solid var(--accent-border);
       border-radius: 14px;
       padding: 13px;
@@ -296,6 +298,9 @@
       pointer-events: none;
       transform: translateY(-8px) scale(0.98);
       transition: opacity 0.22s ease, transform 0.22s ease, border-color 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
     .settings-panel.open {
@@ -309,10 +314,10 @@
       letter-spacing: 0.12em;
       text-transform: uppercase;
       color: rgba(255, 255, 255, 0.75);
-      margin-bottom: 10px;
+      margin-bottom: 2px;
     }
 
-    .color-menu-btn {
+    .menu-btn {
       width: 100%;
       padding: 8px 11px;
       border-radius: 9px;
@@ -327,6 +332,15 @@
       cursor: pointer;
     }
 
+    .menu-subtag {
+      font-size: 10.5px;
+      color: var(--accent-bright);
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .color-swatch {
       width: 15px;
       height: 15px;
@@ -334,52 +348,171 @@
       background: var(--accent);
       border: 1px solid #fff;
       box-shadow: 0 0 10px var(--accent);
+      flex-shrink: 0;
     }
 
-    .wheel-wrap {
-      margin-top: 10px;
+    .picker-wrap {
       display: none;
       flex-direction: column;
       align-items: center;
       gap: 8px;
+      padding: 6px 2px 2px;
     }
 
-    .wheel-wrap.open {
+    .picker-wrap.open {
       display: flex;
     }
 
-    .wheel-box {
+    .spectrum-box {
       position: relative;
-      width: 140px;
-      height: 140px;
+      width: 156px;
+      height: 156px;
       touch-action: none;
       cursor: crosshair;
     }
 
-    #colorWheel {
-      width: 140px;
-      height: 140px;
+    #spectrumCanvas {
+      width: 156px;
+      height: 156px;
       border-radius: 50%;
       display: block;
     }
 
-    .wheel-knob {
+    .spectrum-knob {
       position: absolute;
-      width: 16px;
-      height: 16px;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
       border: 2px solid #fff;
       background: var(--accent);
-      box-shadow: 0 0 10px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.9);
       transform: translate(-50%, -50%);
       pointer-events: none;
     }
 
     .wheel-readout {
       font-size: 11px;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--accent-bright);
+    }
+
+    .model-list {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 2px;
+    }
+
+    .model-list.open {
+      display: flex;
+    }
+
+    .model-item {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .model-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .model-item.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .model-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .status-dot.avail {
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+    }
+
+    .status-dot.unavail {
+      background: #ef4444;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+    }
+
+    .model-name-wrap {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .model-rank-name {
+      font-size: 11px;
+      font-weight: 600;
+      color: #f3f4f6;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .model-sub {
+      font-size: 9.5px;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .model-timer {
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+      color: #fca5a5;
+      flex-shrink: 0;
+    }
+
+    .model-timer.ready {
+      color: #86efac;
+    }
+
+    .notif-toast {
+      position: fixed;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      max-width: min(440px, 88vw);
+      padding: 9px 14px;
+      border-radius: 10px;
+      background: rgba(24, 12, 16, 0.95);
+      border: 1px solid rgba(248, 113, 113, 0.7);
+      color: #fecaca;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      z-index: 35;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      text-align: center;
+    }
+
+    .notif-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
     .learn-hud {
@@ -517,6 +650,7 @@
 </head>
 <body>
   <div class="backdrop"></div>
+  <div id="notifToast" class="notif-toast"></div>
 
   <div id="loaderScreen" class="loader-screen">
     <div class="loader-card">
@@ -563,17 +697,25 @@
 
   <div id="settingsPanel" class="settings-panel">
     <div class="settings-header">Settings</div>
-    <button id="colorMenuBtn" class="color-menu-btn" type="button">
+
+    <button id="colorMenuBtn" class="menu-btn" type="button">
       <span>Color</span>
       <span class="color-swatch"></span>
     </button>
-    <div id="wheelWrap" class="wheel-wrap">
-      <div id="wheelBox" class="wheel-box">
-        <canvas id="colorWheel" width="140" height="140"></canvas>
-        <div id="wheelKnob" class="wheel-knob"></div>
+    <div id="pickerWrap" class="picker-wrap">
+      <div id="spectrumBox" class="spectrum-box">
+        <canvas id="spectrumCanvas" width="156" height="156"></canvas>
+        <div id="hueKnob" class="spectrum-knob"></div>
+        <div id="slKnob" class="spectrum-knob"></div>
       </div>
-      <div id="wheelReadout" class="wheel-readout">Hue 198°</div>
+      <div id="wheelReadout" class="wheel-readout">H 198° · S 95% · L 60%</div>
     </div>
+
+    <button id="modelMenuBtn" class="menu-btn" type="button">
+      <span>Model</span>
+      <span id="modelActiveTag" class="menu-subtag">gemini-3-flash-preview</span>
+    </button>
+    <div id="modelList" class="model-list"></div>
   </div>
 
   <div id="learnHud" class="learn-hud">
@@ -609,12 +751,20 @@
       conversationWindowMs: 120000,
       wakeLine: "Hello. Vexo online. Made by Alfred.",
       convoStartLine: "Conversation mode active. Go ahead.",
-      convoStopLine: "Conversation mode ended."
+      convoStopLine: "Conversation mode ended.",
+      modelRanking: [
+        "gemini-3-flash-preview",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemma-4-26b-a4b-it",
+        "gemma-4-31b-it"
+      ]
     };
 
     const loaderScreen = document.getElementById("loaderScreen");
     const loaderSub = document.getElementById("loaderSub");
     const startBtn = document.getElementById("startBtn");
+    const notifToast = document.getElementById("notifToast");
 
     const canvas = document.getElementById("ring");
     const ctx = canvas.getContext("2d");
@@ -635,19 +785,44 @@
     const settingsToggleBtn = document.getElementById("settingsToggleBtn");
     const settingsPanel = document.getElementById("settingsPanel");
     const colorMenuBtn = document.getElementById("colorMenuBtn");
-    const wheelWrap = document.getElementById("wheelWrap");
-    const wheelBox = document.getElementById("wheelBox");
-    const colorWheel = document.getElementById("colorWheel");
-    const wheelKnob = document.getElementById("wheelKnob");
+    const pickerWrap = document.getElementById("pickerWrap");
+    const spectrumBox = document.getElementById("spectrumBox");
+    const spectrumCanvas = document.getElementById("spectrumCanvas");
+    const hueKnob = document.getElementById("hueKnob");
+    const slKnob = document.getElementById("slKnob");
     const wheelReadout = document.getElementById("wheelReadout");
+
+    const modelMenuBtn = document.getElementById("modelMenuBtn");
+    const modelActiveTag = document.getElementById("modelActiveTag");
+    const modelListEl = document.getElementById("modelList");
 
     const learnHud = document.getElementById("learnHud");
     const learnPercentEl = document.getElementById("learnPercent");
     const learnFillEl = document.getElementById("learnFill");
 
     let baseHue = Number(localStorage.getItem("vexo_hue") || 198);
+    let baseSat = Number(localStorage.getItem("vexo_sat") || 95);
+    let baseLight = Number(localStorage.getItem("vexo_light") || 60);
     let currentRingHue = baseHue;
-    let currentRingLight = 60;
+    let currentRingLight = baseLight;
+
+    let selectedModel = localStorage.getItem("vexo_selected_model") || VEXO_CONFIG.modelRanking[0];
+    if (VEXO_CONFIG.modelRanking.indexOf(selectedModel) === -1) {
+      selectedModel = VEXO_CONFIG.modelRanking[0];
+    }
+
+    let modelCooldownUntil = {};
+    try {
+      const savedCd = JSON.parse(localStorage.getItem("vexo_model_cooldowns") || "{}");
+      if (savedCd && typeof savedCd === "object") {
+        const now = Date.now();
+        for (const m of VEXO_CONFIG.modelRanking) {
+          if (Number(savedCd[m] || 0) > now) {
+            modelCooldownUntil[m] = Number(savedCd[m]);
+          }
+        }
+      }
+    } catch (_) {}
 
     let assets = {};
     let assetsReady = false;
@@ -674,6 +849,143 @@
     let learnProgress = 0;
     let learnTimer = null;
     let ashParticles = [];
+    let toastTimer = null;
+
+    function showNotif(message) {
+      notifToast.textContent = message;
+      notifToast.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        notifToast.classList.remove("show");
+      }, 3400);
+    }
+
+    function formatHms(ms) {
+      const clamped = Math.max(0, Math.floor(ms / 1000));
+      const hrs = Math.floor(clamped / 3600);
+      const mins = Math.floor((clamped % 3600) / 60);
+      const secs = clamped % 60;
+      return [
+        String(hrs).padStart(2, "0"),
+        String(mins).padStart(2, "0"),
+        String(secs).padStart(2, "0")
+      ].join(":");
+    }
+
+    function saveCooldowns() {
+      const clean = {};
+      const now = Date.now();
+      for (const m of VEXO_CONFIG.modelRanking) {
+        if ((modelCooldownUntil[m] || 0) > now) {
+          clean[m] = modelCooldownUntil[m];
+        }
+      }
+      modelCooldownUntil = clean;
+      localStorage.setItem("vexo_model_cooldowns", JSON.stringify(clean));
+    }
+
+    function syncModelStatusesFromBackend(activeModel, statusesObj) {
+      const now = Date.now();
+      if (statusesObj && typeof statusesObj === "object") {
+        for (const m of VEXO_CONFIG.modelRanking) {
+          const st = statusesObj[m];
+          if (!st) continue;
+          if (st.available === false && Number(st.retryAfterMs || 0) > 0) {
+            modelCooldownUntil[m] = now + Number(st.retryAfterMs);
+          } else if (st.available === true) {
+            delete modelCooldownUntil[m];
+          }
+        }
+      }
+      if (activeModel && VEXO_CONFIG.modelRanking.indexOf(activeModel) !== -1) {
+        delete modelCooldownUntil[activeModel];
+        selectedModel = activeModel;
+        localStorage.setItem("vexo_selected_model", selectedModel);
+      }
+      saveCooldowns();
+      renderModelList();
+    }
+
+    function renderModelList() {
+      const now = Date.now();
+      modelActiveTag.textContent = selectedModel;
+      modelListEl.innerHTML = "";
+
+      VEXO_CONFIG.modelRanking.forEach((model, idx) => {
+        const until = modelCooldownUntil[model] || 0;
+        const remMs = Math.max(0, until - now);
+        const isAvailable = remMs === 0;
+        if (isAvailable && modelCooldownUntil[model]) {
+          delete modelCooldownUntil[model];
+        }
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "model-item" + (selectedModel === model ? " selected" : "");
+
+        const left = document.createElement("div");
+        left.className = "model-left";
+
+        const dot = document.createElement("span");
+        dot.className = "status-dot " + (isAvailable ? "avail" : "unavail");
+
+        const nameWrap = document.createElement("div");
+        nameWrap.className = "model-name-wrap";
+
+        const titleEl = document.createElement("span");
+        titleEl.className = "model-rank-name";
+        titleEl.textContent = `#${idx + 1} ${model}`;
+
+        const subEl = document.createElement("span");
+        subEl.className = "model-sub";
+        subEl.textContent = isAvailable ? "Available" : "Unavailable";
+
+        nameWrap.appendChild(titleEl);
+        nameWrap.appendChild(subEl);
+        left.appendChild(dot);
+        left.appendChild(nameWrap);
+
+        const timerEl = document.createElement("span");
+        timerEl.className = "model-timer" + (isAvailable ? " ready" : "");
+        timerEl.textContent = isAvailable ? "00:00:00" : formatHms(remMs);
+
+        btn.appendChild(left);
+        btn.appendChild(timerEl);
+
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const currentRem = Math.max(0, (modelCooldownUntil[model] || 0) - Date.now());
+          if (currentRem > 0) {
+            const hms = formatHms(currentRem);
+            showNotif(`Model unavailable, try again after ${hms}`);
+            return;
+          }
+          selectedModel = model;
+          localStorage.setItem("vexo_selected_model", selectedModel);
+          renderModelList();
+          showNotif(`Selected model: ${model}`);
+        });
+
+        modelListEl.appendChild(btn);
+      });
+    }
+
+    setInterval(() => {
+      const now = Date.now();
+      let changed = false;
+      for (const m of VEXO_CONFIG.modelRanking) {
+        if (modelCooldownUntil[m] && modelCooldownUntil[m] <= now) {
+          delete modelCooldownUntil[m];
+          changed = true;
+        }
+      }
+      if (changed) {
+        saveCooldowns();
+      }
+      if (modelListEl.classList.contains("open")) {
+        renderModelList();
+      }
+    }, 1000);
 
     function resizeAshCanvas() {
       ashCanvas.width = window.innerWidth;
@@ -682,66 +994,131 @@
     window.addEventListener("resize", resizeAshCanvas);
     resizeAshCanvas();
 
-    function applyThemeHue(hue) {
-      baseHue = ((Math.round(hue) % 360) + 360) % 360;
-      localStorage.setItem("vexo_hue", String(baseHue));
-      document.documentElement.style.setProperty("--hue", String(baseHue));
-      wheelReadout.textContent = `Hue ${baseHue}°`;
+    const specCtx = spectrumCanvas.getContext("2d");
+    const SPEC_SIZE = spectrumCanvas.width;
+    const SPEC_CX = SPEC_SIZE / 2;
+    const SPEC_CY = SPEC_SIZE / 2;
+    const SPEC_OUTER_R = SPEC_SIZE / 2 - 3;
+    const SPEC_RING_W = 18;
+    const SPEC_INNER_R = SPEC_OUTER_R - SPEC_RING_W;
+    const SQ_HALF = Math.floor((SPEC_INNER_R - 6) / Math.SQRT2);
 
-      const size = colorWheel.width;
-      const center = size / 2;
-      const rad = (baseHue * Math.PI) / 180;
-      const radius = size * 0.38;
-      const x = center + Math.cos(rad) * radius;
-      const y = center + Math.sin(rad) * radius;
-      wheelKnob.style.left = `${x}px`;
-      wheelKnob.style.top = `${y}px`;
-    }
+    function drawFullSpectrumPicker() {
+      specCtx.clearRect(0, 0, SPEC_SIZE, SPEC_SIZE);
 
-    function drawColorWheel() {
-      const wCtx = colorWheel.getContext("2d");
-      const cx = colorWheel.width / 2;
-      const cy = colorWheel.height / 2;
-      const outerR = cx - 3;
-      const innerR = outerR - 22;
-
-      wCtx.clearRect(0, 0, colorWheel.width, colorWheel.height);
       for (let angle = 0; angle < 360; angle += 1) {
         const start = ((angle - 1) * Math.PI) / 180;
         const end = ((angle + 1) * Math.PI) / 180;
-        wCtx.beginPath();
-        wCtx.arc(cx, cy, (outerR + innerR) / 2, start, end);
-        wCtx.strokeStyle = `hsl(${angle}, 95%, 58%)`;
-        wCtx.lineWidth = outerR - innerR;
-        wCtx.stroke();
+        specCtx.beginPath();
+        specCtx.arc(SPEC_CX, SPEC_CY, (SPEC_OUTER_R + SPEC_INNER_R) / 2, start, end);
+        specCtx.strokeStyle = `hsl(${angle}, 100%, 50%)`;
+        specCtx.lineWidth = SPEC_RING_W;
+        specCtx.stroke();
+      }
+
+      const x0 = SPEC_CX - SQ_HALF;
+      const y0 = SPEC_CY - SQ_HALF;
+      const sqSize = SQ_HALF * 2;
+
+      const gradH = specCtx.createLinearGradient(x0, 0, x0 + sqSize, 0);
+      gradH.addColorStop(0, "#ffffff");
+      gradH.addColorStop(1, `hsl(${baseHue}, 100%, 50%)`);
+      specCtx.fillStyle = gradH;
+      specCtx.fillRect(x0, y0, sqSize, sqSize);
+
+      const gradV = specCtx.createLinearGradient(0, y0, 0, y0 + sqSize);
+      gradV.addColorStop(0, "rgba(0,0,0,0)");
+      gradV.addColorStop(1, "#000000");
+      specCtx.fillStyle = gradV;
+      specCtx.fillRect(x0, y0, sqSize, sqSize);
+    }
+
+    function updateSpectrumKnobs() {
+      const rad = (baseHue * Math.PI) / 180;
+      const ringMidR = (SPEC_OUTER_R + SPEC_INNER_R) / 2;
+      hueKnob.style.left = `${SPEC_CX + Math.cos(rad) * ringMidR}px`;
+      hueKnob.style.top = `${SPEC_CY + Math.sin(rad) * ringMidR}px`;
+
+      const x0 = SPEC_CX - SQ_HALF;
+      const y0 = SPEC_CY - SQ_HALF;
+      const sqSize = SQ_HALF * 2;
+
+      const sFrac = Math.min(1, Math.max(0, baseSat / 100));
+      const lFrac = 1 - Math.min(1, Math.max(0, baseLight / 100));
+      slKnob.style.left = `${x0 + sFrac * sqSize}px`;
+      slKnob.style.top = `${y0 + lFrac * sqSize}px`;
+    }
+
+    function applyThemeColor(h, s, l) {
+      baseHue = ((Math.round(h) % 360) + 360) % 360;
+      baseSat = Math.min(100, Math.max(0, Math.round(s)));
+      baseLight = Math.min(92, Math.max(12, Math.round(l)));
+
+      localStorage.setItem("vexo_hue", String(baseHue));
+      localStorage.setItem("vexo_sat", String(baseSat));
+      localStorage.setItem("vexo_light", String(baseLight));
+
+      document.documentElement.style.setProperty("--hue", String(baseHue));
+      document.documentElement.style.setProperty("--sat", `${baseSat}%`);
+      document.documentElement.style.setProperty("--light", `${baseLight}%`);
+
+      wheelReadout.textContent = `H ${baseHue}° · S ${baseSat}% · L ${baseLight}%`;
+      drawFullSpectrumPicker();
+      updateSpectrumKnobs();
+    }
+
+    let pickerDragMode = null;
+
+    function handleSpectrumPointer(clientX, clientY, isStart) {
+      const rect = spectrumBox.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
+      const dx = px - SPEC_CX;
+      const dy = py - SPEC_CY;
+      const dist = Math.hypot(dx, dy);
+
+      const x0 = SPEC_CX - SQ_HALF;
+      const y0 = SPEC_CY - SQ_HALF;
+      const sqSize = SQ_HALF * 2;
+      const insideSquare = px >= x0 && px <= x0 + sqSize && py >= y0 && py <= y0 + sqSize;
+
+      if (isStart) {
+        if (dist >= SPEC_INNER_R - 4) {
+          pickerDragMode = "hue";
+        } else if (insideSquare) {
+          pickerDragMode = "sl";
+        } else {
+          pickerDragMode = "hue";
+        }
+      }
+
+      if (pickerDragMode === "hue") {
+        const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+        applyThemeColor(deg, baseSat, baseLight);
+      } else if (pickerDragMode === "sl") {
+        const clampedX = Math.min(x0 + sqSize, Math.max(x0, px));
+        const clampedY = Math.min(y0 + sqSize, Math.max(y0, py));
+        const newSat = ((clampedX - x0) / sqSize) * 100;
+        const newLight = (1 - (clampedY - y0) / sqSize) * 100;
+        applyThemeColor(baseHue, newSat, newLight);
       }
     }
 
-    function updateHueFromPointer(clientX, clientY) {
-      const rect = wheelBox.getBoundingClientRect();
-      const dx = clientX - (rect.left + rect.width / 2);
-      const dy = clientY - (rect.top + rect.height / 2);
-      const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
-      applyThemeHue(deg);
-    }
-
-    drawColorWheel();
-    applyThemeHue(baseHue);
-
-    let draggingWheel = false;
-    wheelBox.addEventListener("pointerdown", (e) => {
+    spectrumBox.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
-      draggingWheel = true;
-      wheelBox.setPointerCapture(e.pointerId);
-      updateHueFromPointer(e.clientX, e.clientY);
+      spectrumBox.setPointerCapture(e.pointerId);
+      handleSpectrumPointer(e.clientX, e.clientY, true);
     });
-    wheelBox.addEventListener("pointermove", (e) => {
-      if (!draggingWheel) return;
-      updateHueFromPointer(e.clientX, e.clientY);
+    spectrumBox.addEventListener("pointermove", (e) => {
+      if (!pickerDragMode) return;
+      handleSpectrumPointer(e.clientX, e.clientY, false);
     });
-    wheelBox.addEventListener("pointerup", () => {
-      draggingWheel = false;
+    spectrumBox.addEventListener("pointerup", () => {
+      pickerDragMode = null;
     });
+
+    applyThemeColor(baseHue, baseSat, baseLight);
+    renderModelList();
 
     chatToggleBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -760,7 +1137,13 @@
 
     colorMenuBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      wheelWrap.classList.toggle("open");
+      pickerWrap.classList.toggle("open");
+    });
+
+    modelMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      renderModelList();
+      modelListEl.classList.toggle("open");
     });
 
     function appendChatMessage(sender, text) {
@@ -930,11 +1313,17 @@
         body: JSON.stringify({
           token: VEXO_CONFIG.token,
           action,
+          model: selectedModel,
+          modelCooldowns: modelCooldownUntil,
           ...extra
         })
       });
       const text = await res.text();
-      return JSON.parse(text);
+      const parsed = JSON.parse(text);
+      if (parsed && (parsed.activeModel || parsed.modelStatuses)) {
+        syncModelStatusesFromBackend(parsed.activeModel, parsed.modelStatuses);
+      }
+      return parsed;
     }
 
     function preloadImageUrl(url) {
@@ -1435,7 +1824,7 @@
         (conversationMode || Date.now() < awakeUntil);
 
       const targetHue = userTurn ? (baseHue + 46) % 360 : baseHue;
-      const targetLight = userTurn ? 68 : 60;
+      const targetLight = userTurn ? Math.min(82, baseLight + 8) : baseLight;
 
       let hueDiff = targetHue - currentRingHue;
       if (hueDiff > 180) hueDiff -= 360;
@@ -1481,7 +1870,7 @@
         ctx.beginPath();
         ctx.moveTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
         ctx.lineTo(cx + Math.cos(angle) * r2, cy + Math.sin(angle) * r2);
-        ctx.strokeStyle = `hsla(${(currentRingHue + amp * 0.45) % 360}, 100%, ${currentRingLight}%, 0.92)`;
+        ctx.strokeStyle = `hsla(${(currentRingHue + amp * 0.45) % 360}, ${baseSat}%, ${currentRingLight}%, 0.92)`;
         ctx.lineWidth = 2.6;
         ctx.lineCap = "round";
         ctx.stroke();
