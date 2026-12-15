@@ -755,9 +755,7 @@
       modelRanking: [
         "gemini-3-flash-preview",
         "gemini-3.5-flash-lite",
-        "gemini-3.1-flash-lite",
-        "gemma-4-26b-a4b-it",
-        "gemma-4-31b-it"
+        "gemini-3.1-flash-lite"
       ]
     };
 
@@ -809,6 +807,7 @@
     let selectedModel = localStorage.getItem("vexo_selected_model") || VEXO_CONFIG.modelRanking[0];
     if (VEXO_CONFIG.modelRanking.indexOf(selectedModel) === -1) {
       selectedModel = VEXO_CONFIG.modelRanking[0];
+      localStorage.setItem("vexo_selected_model", selectedModel);
     }
 
     let modelCooldownUntil = {};
