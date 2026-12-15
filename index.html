@@ -713,7 +713,7 @@
 
     <button id="modelMenuBtn" class="menu-btn" type="button">
       <span>Model</span>
-      <span id="modelActiveTag" class="menu-subtag">gemini-3-flash-preview</span>
+      <span id="modelActiveTag" class="menu-subtag">Vexo-v1-pro</span>
     </button>
     <div id="modelList" class="model-list"></div>
   </div>
@@ -760,6 +760,18 @@
         "gemma-4-31b-it"
       ]
     };
+
+    const MODEL_DISPLAY_NAMES = {
+      "gemini-3-flash-preview": "Vexo-v1-pro",
+      "gemini-3.5-flash-lite": "Vexo-v1-flash",
+      "gemini-3.1-flash-lite": "Vexo-v1-lite",
+      "gemma-4-26b-a4b-it": "Vexo-v1-beta",
+      "gemma-4-31b-it": "Vexo-v1-alpha"
+    };
+
+    function getModelDisplayName(modelId) {
+      return MODEL_DISPLAY_NAMES[modelId] || modelId;
+    }
 
     const loaderScreen = document.getElementById("loaderScreen");
     const loaderSub = document.getElementById("loaderSub");
@@ -913,10 +925,11 @@
 
     function renderModelList() {
       const now = Date.now();
-      modelActiveTag.textContent = selectedModel;
+      modelActiveTag.textContent = getModelDisplayName(selectedModel);
       modelListEl.innerHTML = "";
 
       VEXO_CONFIG.modelRanking.forEach((model, idx) => {
+        const displayName = getModelDisplayName(model);
         const until = modelCooldownUntil[model] || 0;
         const remMs = Math.max(0, until - now);
         const isAvailable = remMs === 0;
@@ -939,7 +952,7 @@
 
         const titleEl = document.createElement("span");
         titleEl.className = "model-rank-name";
-        titleEl.textContent = `#${idx + 1} ${model}`;
+        titleEl.textContent = `#${idx + 1} ${displayName}`;
 
         const subEl = document.createElement("span");
         subEl.className = "model-sub";
@@ -968,7 +981,7 @@
           selectedModel = model;
           localStorage.setItem("vexo_selected_model", selectedModel);
           renderModelList();
-          showNotif(`Selected model: ${model}`);
+          showNotif(`Selected model: ${displayName}`);
         });
 
         modelListEl.appendChild(btn);
