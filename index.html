@@ -708,7 +708,7 @@
         <div id="hueKnob" class="spectrum-knob"></div>
         <div id="slKnob" class="spectrum-knob"></div>
       </div>
-      <div id="wheelReadout" class="wheel-readout">H 198° · S 95% · L 60%</div>
+      <div id="wheelReadout" class="wheel-readout">H 198掳 路 S 95% 路 L 60%</div>
     </div>
 
     <button id="modelMenuBtn" class="menu-btn" type="button">
@@ -1080,7 +1080,7 @@
       document.documentElement.style.setProperty("--sat", `${baseSat}%`);
       document.documentElement.style.setProperty("--light", `${baseLight}%`);
 
-      wheelReadout.textContent = `H ${baseHue}° · S ${baseSat}% · L ${baseLight}%`;
+      wheelReadout.textContent = `H ${baseHue}掳 路 S ${baseSat}% 路 L ${baseLight}%`;
       drawFullSpectrumPicker();
       updateSpectrumKnobs();
     }
@@ -1317,7 +1317,7 @@
         micSource = audioCtx.createMediaStreamSource(micStream);
         micAnalyser = audioCtx.createAnalyser();
         micAnalyser.fftSize = 256;
-        micAnalyser.smoothingTimeConstant = 0.78;
+        micAnalyser.smoothingTimeConstant = 0.72;
         micData = new Uint8Array(micAnalyser.frequencyBinCount);
         micSource.connect(micAnalyser);
       } catch (_) {}
@@ -1428,6 +1428,8 @@
       speakQueue = [];
       vexoSpeaking = false;
       ttsEnergy = 0;
+      ttsTargetEnergy = 0;
+      ttsSyllablePulse = 0;
       mode = busy ? "thinking" : "listening";
       setStatus(getStatusLabel());
       resumeMicAfterOutput();
@@ -1443,6 +1445,8 @@
         speakQueue = [];
         vexoSpeaking = false;
         ttsEnergy = 0;
+        ttsTargetEnergy = 0;
+        ttsSyllablePulse = 0;
         return;
       }
 
@@ -1466,6 +1470,7 @@
           clearTimeout(chunkTimer);
           chunkTimer = null;
         }
+        ttsTargetEnergy = 0.15;
         setTimeout(() => playNextChunk(rate), 120);
       };
 
@@ -1473,11 +1478,14 @@
       chunkTimer = setTimeout(moveNext, estimatedMs);
 
       utter.onstart = () => {
-        ttsEnergy = 1.0;
+        ttsTargetEnergy = 0.92;
+        ttsSyllablePulse = 1.0;
       };
 
-      utter.onboundary = () => {
-        ttsEnergy = 1.0;
+      utter.onboundary = (ev) => {
+        const len = ev && ev.charLength ? Math.min(10, Math.max(2, ev.charLength)) : 5;
+        ttsTargetEnergy = 0.65 + (len / 10) * 0.35;
+        ttsSyllablePulse = 1.0;
       };
 
       utter.onend = moveNext;
@@ -1796,20 +1804,60 @@
       }
     });
 
-    function sampleMicVolume() {
+    const RING_BARS = 108;
+    const smoothedAmps = new Float32Array(RING_BARS);
+    const smoothedMicBins = new Float32Array(64);
+    let micNoiseFloor = 12;
+    let micPeakEnvelope = 0.08;
+    let ttsTargetEnergy = 0;
+    let ttsSyllablePulse = 0;
+    let animStyleClock = 0;
+    let animMorphIndex = 0;
+    let lastFrameTime = performance.now();
+
+    function sampleMicSpectrum() {
       if (!micAnalyser || muted || vexoSpeaking || busy) {
-        micLevel *= 0.82;
+        micLevel += (0 - micLevel) * 0.14;
+        for (let i = 0; i < smoothedMicBins.length; i++) {
+          smoothedMicBins[i] *= 0.85;
+        }
         return micLevel;
       }
-      micAnalyser.getByteFrequencyData(micData);
-      let sum = 0;
-      const bins = Math.min(48, micData.length);
-      for (let i = 0; i < bins; i++) {
-        sum += micData[i];
+
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
       }
-      const avg = sum / bins;
-      const normalized = Math.min(1, Math.max(0, (avg - 14) / 85));
-      micLevel = micLevel * 0.65 + normalized * 0.35;
+
+      micAnalyser.getByteFrequencyData(micData);
+      let weightedSum = 0;
+      let weightTotal = 0;
+      const bins = Math.min(64, micData.length);
+
+      for (let i = 0; i < bins; i++) {
+        const val = micData[i];
+        const voiceWeight = i >= 2 && i <= 38 ? 1.35 : 0.7;
+        weightedSum += val * voiceWeight;
+        weightTotal += voiceWeight;
+
+        const binNorm = Math.min(1, Math.max(0, (val - micNoiseFloor * 0.85) / 95));
+        smoothedMicBins[i] += (binNorm - smoothedMicBins[i]) * 0.28;
+      }
+
+      const avg = weightedSum / weightTotal;
+
+      if (avg < micNoiseFloor + 6) {
+        micNoiseFloor = micNoiseFloor * 0.97 + avg * 0.03;
+      } else {
+        micNoiseFloor = micNoiseFloor * 0.996 + avg * 0.004;
+      }
+      micNoiseFloor = Math.min(28, Math.max(4, micNoiseFloor));
+
+      const rawSignal = Math.max(0, avg - micNoiseFloor);
+      micPeakEnvelope = Math.max(rawSignal, micPeakEnvelope * 0.975, 16);
+      const sensitive = Math.pow(Math.min(1, rawSignal / (micPeakEnvelope * 0.78)), 0.72);
+
+      const attackRelease = sensitive > micLevel ? 0.34 : 0.15;
+      micLevel += (sensitive - micLevel) * attackRelease;
       return micLevel;
     }
 
@@ -1835,62 +1883,159 @@
       }
     }
 
-    function drawVisualizer() {
+    function evalPatternShape(styleId, idx, total, t, energy, reactVal) {
+      const u = idx / total;
+      const theta = u * Math.PI * 2;
+      const s = styleId % 4;
+
+      if (s === 0) {
+        // Harmonic Silk Waves
+        const w1 = Math.sin(theta * 4 + t * 2.2) * 0.5 + 0.5;
+        const w2 = Math.sin(theta * 9 - t * 3.1) * 0.5 + 0.5;
+        return (w1 * 0.62 + w2 * 0.38) * (0.3 + energy * 0.7) + reactVal * 0.85;
+      }
+      if (s === 1) {
+        // Twin Orbital Petals
+        const lobe = Math.pow(Math.abs(Math.cos(theta * 3 - t * 1.6)), 1.6);
+        const shimmer = Math.sin(theta * 12 + t * 4.0) * 0.5 + 0.5;
+        return (lobe * 0.72 + shimmer * 0.28) * (0.28 + energy * 0.72) + reactVal * 0.9;
+      }
+      if (s === 2) {
+        // Symmetrical Ribbon Pulse
+        const mirrorTheta = Math.abs(((u + 0.5) % 1) - 0.5) * Math.PI * 4;
+        const ribbon = Math.sin(mirrorTheta * 2.5 + t * 2.8) * 0.5 + 0.5;
+        const micro = Math.cos(theta * 14 - t * 2.4) * 0.5 + 0.5;
+        return (ribbon * 0.68 + micro * 0.32) * (0.26 + energy * 0.74) + reactVal * 0.88;
+      }
+      // Liquid Spiral Flow
+      const spiral = Math.sin(theta * 5 + Math.sin(t * 1.4) * 2.2 + t * 2.5) * 0.5 + 0.5;
+      const swell = Math.cos(theta * 2 - t * 1.9) * 0.5 + 0.5;
+      return (spiral * 0.6 + swell * 0.4) * (0.3 + energy * 0.7) + reactVal * 0.86;
+    }
+
+    function drawVisualizer(now = performance.now()) {
       requestAnimationFrame(drawVisualizer);
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+      lastFrameTime = now;
+
       drawAshes();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       const cx = canvas.width / 2;
       const cy = canvas.height / 2;
       const baseRadius = 96;
-      const bars = 108;
+      const bars = RING_BARS;
 
+      const liveMic = sampleMicSpectrum();
+      const userVoiceActive = !vexoSpeaking && !busy && !muted && started && liveMic > 0.08;
       const userTurn =
         !vexoSpeaking &&
         !busy &&
         !muted &&
-        mode === "listening" &&
-        (conversationMode || Date.now() < awakeUntil);
+        (
+          (mode === "listening" && (conversationMode || Date.now() < awakeUntil)) ||
+          userVoiceActive
+        );
 
       const targetHue = userTurn ? (baseHue + 46) % 360 : baseHue;
-      const targetLight = userTurn ? Math.min(82, baseLight + 8) : baseLight;
+      const targetLight = userTurn
+        ? Math.min(84, baseLight + 6 + liveMic * 12)
+        : Math.min(82, baseLight + ttsEnergy * 8);
 
       let hueDiff = targetHue - currentRingHue;
       if (hueDiff > 180) hueDiff -= 360;
       if (hueDiff < -180) hueDiff += 360;
-      currentRingHue = (currentRingHue + hueDiff * 0.07 + 360) % 360;
-      currentRingLight += (targetLight - currentRingLight) * 0.07;
+      const colorLerp = 1 - Math.exp(-6.5 * dt);
+      currentRingHue = (currentRingHue + hueDiff * colorLerp + 360) % 360;
+      currentRingLight += (targetLight - currentRingLight) * colorLerp;
 
-      const speed = mode === "thinking" ? 0.08 : mode === "idle" ? 0.015 : 0.04;
-      phase += speed;
+      const speed =
+        mode === "thinking" ? 3.8 :
+        mode === "speaking_tts" || mode === "speaking_clip" ? 2.4 :
+        userTurn ? 1.8 + liveMic * 1.6 :
+        mode === "idle" ? 0.75 : 1.35;
+      phase += speed * dt;
+
+      // Evolve animation style smoothly every ~9 seconds as time flies by
+      animStyleClock += dt;
+      const cycleDuration = 9.0;
+      const rawStylePos = animStyleClock / cycleDuration;
+      animMorphIndex = Math.floor(rawStylePos);
+      const rawFrac = rawStylePos - animMorphIndex;
+      const blendFrac = rawFrac < 0.72 ? 0 : (rawFrac - 0.72) / 0.28;
+      const smoothBlend = blendFrac * blendFrac * (3 - 2 * blendFrac);
 
       if (analyser && mode === "speaking_clip") {
         analyser.getByteFrequencyData(dataArray);
       }
 
-      const liveMic = sampleMicVolume();
-      ttsEnergy *= 0.85;
+      if (mode === "speaking_tts") {
+        ttsSyllablePulse *= Math.exp(-5.5 * dt);
+        const cadence =
+          (Math.sin(phase * 5.2) * 0.5 + 0.5) * 0.55 +
+          (Math.sin(phase * 8.7 + 1.1) * 0.5 + 0.5) * 0.45;
+        const dynamicTarget = ttsTargetEnergy * (0.42 + cadence * 0.58) + ttsSyllablePulse * 0.28;
+        ttsEnergy += (Math.min(1.15, dynamicTarget) - ttsEnergy) * (1 - Math.exp(-14 * dt));
+      } else {
+        ttsEnergy *= Math.exp(-7 * dt);
+      }
+
+      const ampLerp = 1 - Math.exp(-18 * dt);
       let totalAmp = 0;
+
+      // Soft ambient aura ring behind the bars
+      const auraEnergy =
+        mode === "speaking_tts" ? ttsEnergy :
+        userTurn ? liveMic :
+        mode === "thinking" ? 0.35 : 0.12;
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseRadius + 4 + auraEnergy * 10, 0, Math.PI * 2);
+      ctx.strokeStyle = `hsla(${currentRingHue}, ${baseSat}%, ${currentRingLight}%, ${(0.12 + auraEnergy * 0.22).toFixed(3)})`;
+      ctx.lineWidth = 4 + auraEnergy * 6;
+      ctx.stroke();
 
       for (let i = 0; i < bars; i++) {
         const angle = (i / bars) * Math.PI * 2 - Math.PI / 2;
-        let amp = 0;
+        const symIdx = i <= bars / 2 ? i : bars - i;
+        const binIdx = Math.floor((symIdx / (bars / 2)) * 44);
+        let targetAmp = 0;
 
         if (mode === "speaking_clip" && dataArray) {
-          const bin = dataArray[i % 64];
-          amp = (bin / 255) * 64;
+          const bin = dataArray[binIdx % 64] / 255;
+          const shapeA = evalPatternShape(animMorphIndex, i, bars, phase, bin, bin);
+          const shapeB = evalPatternShape(animMorphIndex + 1, i, bars, phase, bin, bin);
+          const morphed = shapeA * (1 - smoothBlend) + shapeB * smoothBlend;
+          targetAmp = 4 + morphed * 46;
         } else if (mode === "speaking_tts") {
-          const wave = Math.sin(i * 0.35 + phase * 3) * 0.5 + 0.5;
-          amp = (8 + wave * 36) * (0.35 + ttsEnergy);
+          const bandMod = Math.sin(binIdx * 0.22 + phase * 3.2) * 0.5 + 0.5;
+          const react = ttsEnergy * (0.45 + bandMod * 0.65);
+          const shapeA = evalPatternShape(animMorphIndex, i, bars, phase, ttsEnergy, react);
+          const shapeB = evalPatternShape(animMorphIndex + 1, i, bars, phase, ttsEnergy, react);
+          const morphed = shapeA * (1 - smoothBlend) + shapeB * smoothBlend;
+          targetAmp = 4 + morphed * 38;
         } else if (mode === "thinking") {
-          amp = 10 + Math.sin(i * 0.4 + phase * 2) * 8;
+          const orbit = Math.sin((i / bars) * Math.PI * 4 - phase * 2.6) * 0.5 + 0.5;
+          const shapeA = evalPatternShape(animMorphIndex, i, bars, phase * 1.2, 0.45, orbit * 0.35);
+          const shapeB = evalPatternShape(animMorphIndex + 1, i, bars, phase * 1.2, 0.45, orbit * 0.35);
+          const morphed = shapeA * (1 - smoothBlend) + shapeB * smoothBlend;
+          targetAmp = 5 + morphed * 18;
         } else if (userTurn) {
-          const ripple = Math.sin(i * 0.28 + phase * 1.8) * 0.5 + 0.5;
-          amp = 5 + ripple * 5 + liveMic * (28 + ripple * 26);
+          const micBin = smoothedMicBins[binIdx % smoothedMicBins.length] || 0;
+          const voiceReact = liveMic * 0.68 + micBin * 0.62;
+          const shapeA = evalPatternShape(animMorphIndex, i, bars, phase, liveMic, voiceReact);
+          const shapeB = evalPatternShape(animMorphIndex + 1, i, bars, phase, liveMic, voiceReact);
+          const morphed = shapeA * (1 - smoothBlend) + shapeB * smoothBlend;
+          targetAmp = 4 + morphed * 44;
         } else {
-          amp = 4 + Math.sin(i * 0.25 + phase) * 3;
+          const breathe = Math.sin(phase * 1.3) * 0.5 + 0.5;
+          const shapeA = evalPatternShape(animMorphIndex, i, bars, phase * 0.85, 0.14 + breathe * 0.12, 0.04);
+          const shapeB = evalPatternShape(animMorphIndex + 1, i, bars, phase * 0.85, 0.14 + breathe * 0.12, 0.04);
+          const morphed = shapeA * (1 - smoothBlend) + shapeB * smoothBlend;
+          targetAmp = 3.5 + morphed * 12;
         }
 
+        smoothedAmps[i] += (targetAmp - smoothedAmps[i]) * ampLerp;
+        const amp = smoothedAmps[i];
         totalAmp += amp;
 
         const r1 = baseRadius;
