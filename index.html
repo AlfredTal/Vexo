@@ -39,15 +39,6 @@
       user-select: none;
     }
 
-    body.vexo-frozen .top-btn,
-    body.vexo-frozen .controls,
-    body.vexo-frozen .chat-drawer,
-    body.vexo-frozen .settings-panel,
-    body.vexo-frozen .vexo-modal:not(.ban-modal) {
-      pointer-events: none !important;
-      filter: grayscale(0.45) brightness(0.75);
-    }
-
     .backdrop {
       position: fixed;
       inset: 0;
@@ -103,33 +94,6 @@
       font-size: 13px;
       line-height: 1.5;
       color: rgba(255, 255, 255, 0.88);
-    }
-
-    .setup-box {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      text-align: left;
-    }
-
-    .setup-label {
-      font-size: 10.5px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.72);
-    }
-
-    .vexo-input {
-      width: 100%;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--accent-border);
-      border-radius: 9px;
-      padding: 8px 11px;
-      color: #fff;
-      font-size: 12.5px;
-      outline: none;
-      user-select: text;
     }
 
     .loader-sub {
@@ -320,7 +284,7 @@
       position: fixed;
       top: 60px;
       right: 16px;
-      width: 274px;
+      width: 268px;
       max-height: calc(100dvh - 76px);
       overflow-y: auto;
       background: rgba(10, 13, 22, 0.94);
@@ -366,56 +330,6 @@
       align-items: center;
       justify-content: space-between;
       cursor: pointer;
-    }
-
-    .menu-btn.dev-special {
-      border-color: rgba(250, 204, 21, 0.55);
-      background: rgba(250, 204, 21, 0.12);
-    }
-
-    .dev-auth-wrap {
-      display: none;
-      flex-direction: column;
-      gap: 6px;
-      padding: 6px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .dev-auth-wrap.open {
-      display: flex;
-    }
-
-    .dev-controls-wrap {
-      display: none;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .dev-controls-wrap.open {
-      display: flex;
-    }
-
-    .mini-btn {
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--accent-border);
-      background: var(--accent-deep);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .mini-btn.secondary {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: rgba(255, 255, 255, 0.2);
-    }
-
-    .mini-btn.danger {
-      background: rgba(185, 28, 28, 0.75);
-      border-color: rgba(248, 113, 113, 0.7);
     }
 
     .menu-subtag {
@@ -575,129 +489,20 @@
       color: #86efac;
     }
 
-    /* Popup / Modal System */
-    .vexo-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 36;
-      background: rgba(4, 6, 12, 0.78);
-      backdrop-filter: blur(10px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .vexo-modal.open {
-      display: flex;
-    }
-
-    .vexo-modal.ban-modal {
-      z-index: 60;
-      background: rgba(14, 4, 8, 0.94);
-    }
-
-    .modal-card {
-      width: min(440px, 94vw);
-      max-height: 82dvh;
-      overflow-y: auto;
-      padding: 16px 18px;
-      border-radius: 16px;
-      background: rgba(11, 15, 26, 0.96);
-      border: 1px solid var(--accent-border);
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      user-select: text;
-      transition: width 0.22s ease, max-height 0.22s ease;
-    }
-
-    .modal-card.expanded {
-      width: min(760px, 96vw);
-      max-height: 90dvh;
-    }
-
-    .modal-card.ban-card {
-      border-color: rgba(248, 113, 113, 0.75);
-      box-shadow: 0 18px 48px rgba(127, 29, 29, 0.55);
-      text-align: center;
-    }
-
-    .modal-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .modal-title {
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--accent-bright);
-    }
-
-    .modal-actions-top {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .modal-desc {
-      font-size: 12.5px;
-      line-height: 1.45;
-      color: rgba(255, 255, 255, 0.85);
-    }
-
-    .rq-item, .user-item {
-      padding: 10px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .item-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      gap: 8px;
-    }
-
-    .tag-pill {
-      font-size: 10.5px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      color: var(--accent-bright);
-    }
-
-    .item-row-controls {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
     .notif-toast {
       position: fixed;
       top: 60px;
       left: 50%;
       transform: translateX(-50%) translateY(-10px);
-      max-width: min(460px, 90vw);
+      max-width: min(440px, 88vw);
       padding: 9px 14px;
       border-radius: 10px;
-      background: rgba(16, 22, 36, 0.96);
-      border: 1px solid var(--accent-border);
-      color: #f3f4f6;
+      background: rgba(24, 12, 16, 0.95);
+      border: 1px solid rgba(248, 113, 113, 0.7);
+      color: #fecaca;
       font-size: 12px;
       letter-spacing: 0.02em;
-      z-index: 45;
+      z-index: 35;
       opacity: 0;
       pointer-events: none;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
@@ -809,8 +614,6 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
-      justify-content: center;
     }
 
     .pill {
@@ -849,79 +652,11 @@
   <div class="backdrop"></div>
   <div id="notifToast" class="notif-toast"></div>
 
-  <!-- Ban Lock Modal + Freeze Guard -->
-  <div id="banModal" class="vexo-modal ban-modal">
-    <div class="modal-card ban-card">
-      <div class="modal-title" style="color: #fca5a5;">Access Blocked</div>
-      <div id="banMessageText" class="modal-desc">Access blocked by developer.</div>
-      <div id="banIdText" class="loader-sub"></div>
-    </div>
-  </div>
-
-  <!-- Request More Responses Modal (Expandable) -->
-  <div id="requestModal" class="vexo-modal">
-    <div id="requestModalCard" class="modal-card">
-      <div class="modal-top">
-        <span class="modal-title">Request More Responses</span>
-        <div class="modal-actions-top">
-          <button id="expandRequestModalBtn" class="mini-btn secondary" type="button">Expand</button>
-          <button id="closeRequestModalBtn" class="icon-close" type="button" aria-label="Close">✕</button>
-        </div>
-      </div>
-      <div class="modal-desc">
-        You have reached the 5-response limit (<span id="reqBrowserIdLabel">vexoRQ1</span>). Enter your name to send a request to Vexo.
-      </div>
-      <input id="requestNameInput" class="vexo-input" type="text" placeholder="Your name..." />
-      <div class="item-row-controls">
-        <button id="submitRequestBtn" class="mini-btn" type="button">Send Request</button>
-      </div>
-      <div id="requestStatusNote" class="loader-sub"></div>
-    </div>
-  </div>
-
-  <!-- RQ Panel Modal (Dev Mode Only, Expandable) -->
-  <div id="rqPanelModal" class="vexo-modal">
-    <div id="rqPanelCard" class="modal-card">
-      <div class="modal-top">
-        <span class="modal-title">RQ Panel (vexoRQdev)</span>
-        <div class="modal-actions-top">
-          <button id="refreshRqBtn" class="mini-btn secondary" type="button">Refresh</button>
-          <button id="expandRqModalBtn" class="mini-btn secondary" type="button">Expand</button>
-          <button id="closeRqModalBtn" class="icon-close" type="button" aria-label="Close">✕</button>
-        </div>
-      </div>
-      <div id="rqListContainer" style="display:flex;flex-direction:column;gap:8px;">
-        <div class="loader-sub">Loading requests...</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Ban / Unban Modal (Dev Mode Only) -->
-  <div id="banPanelModal" class="vexo-modal">
-    <div id="banPanelCard" class="modal-card">
-      <div class="modal-top">
-        <span class="modal-title">Ban / Unban Browsers</span>
-        <div class="modal-actions-top">
-          <button id="refreshBanListBtn" class="mini-btn secondary" type="button">Refresh</button>
-          <button id="expandBanModalBtn" class="mini-btn secondary" type="button">Expand</button>
-          <button id="closeBanPanelBtn" class="icon-close" type="button" aria-label="Close">✕</button>
-        </div>
-      </div>
-      <div id="banUsersContainer" style="display:flex;flex-direction:column;gap:8px;">
-        <div class="loader-sub">Loading browsers...</div>
-      </div>
-    </div>
-  </div>
-
   <div id="loaderScreen" class="loader-screen">
     <div class="loader-card">
       <div class="loader-title">Vexo</div>
       <div class="loader-note">
         Say <strong>Vexo</strong> before every command. To talk continuously without saying his name each time, say <strong>start conversation</strong>, and say <strong>end conversation</strong> to go back to saying his name.
-      </div>
-      <div class="setup-box">
-        <label for="setupNameInput" class="setup-label">First Setup — Your Name (<span id="setupBrowserIdTag">vexoRQ...</span>)</label>
-        <input id="setupNameInput" class="vexo-input" type="text" placeholder="Enter your name..." autocomplete="name" />
       </div>
       <div id="loaderSub" class="loader-sub">Checking models &amp; assets... Start available in 5s</div>
       <button id="startBtn" class="start-btn" type="button" disabled>Start (5)</button>
@@ -973,7 +708,7 @@
         <div id="hueKnob" class="spectrum-knob"></div>
         <div id="slKnob" class="spectrum-knob"></div>
       </div>
-      <div id="wheelReadout" class="wheel-readout">H 198° · S 95% · L 60%</div>
+      <div id="wheelReadout" class="wheel-readout">H 198掳 路 S 95% 路 L 60%</div>
     </div>
 
     <button id="modelMenuBtn" class="menu-btn" type="button">
@@ -981,29 +716,6 @@
       <span id="modelActiveTag" class="menu-subtag">Vexo-v1-pro</span>
     </button>
     <div id="modelList" class="model-list"></div>
-
-    <button id="devModeBtn" class="menu-btn dev-special" type="button">
-      <span>Developer Mode</span>
-      <span id="devModeTag" class="menu-subtag">Off</span>
-    </button>
-    <div id="devAuthWrap" class="dev-auth-wrap">
-      <input id="devPasswordInput" class="vexo-input" type="password" placeholder="Enter dev password..." />
-      <div class="item-row-controls">
-        <button id="devLoginBtn" class="mini-btn" type="button">Unlock</button>
-        <button id="devLogoutBtn" class="mini-btn secondary" type="button">Lock</button>
-      </div>
-    </div>
-
-    <div id="devControlsWrap" class="dev-controls-wrap">
-      <button id="openRqPanelBtn" class="menu-btn dev-special" type="button">
-        <span>RQ Panel</span>
-        <span class="menu-subtag">Requests</span>
-      </button>
-      <button id="openBanPanelBtn" class="menu-btn dev-special" type="button">
-        <span>Ban / Unban</span>
-        <span class="menu-subtag">Browsers</span>
-      </button>
-    </div>
   </div>
 
   <div id="learnHud" class="learn-hud">
@@ -1025,8 +737,6 @@
 
   <div class="controls">
     <div id="status" class="pill">Say "Vexo"</div>
-    <div id="quotaPill" class="pill">Quota: 5</div>
-    <button id="requestMoreBtn" class="mute-btn" type="button">Request More</button>
     <button id="muteBtn" class="mute-btn" type="button">Mic On</button>
   </div>
 
@@ -1068,48 +778,6 @@
     const startBtn = document.getElementById("startBtn");
     const notifToast = document.getElementById("notifToast");
 
-    const setupBrowserIdTag = document.getElementById("setupBrowserIdTag");
-    const setupNameInput = document.getElementById("setupNameInput");
-    const quotaPill = document.getElementById("quotaPill");
-    const requestMoreBtn = document.getElementById("requestMoreBtn");
-
-    const requestModal = document.getElementById("requestModal");
-    const requestModalCard = document.getElementById("requestModalCard");
-    const expandRequestModalBtn = document.getElementById("expandRequestModalBtn");
-    const closeRequestModalBtn = document.getElementById("closeRequestModalBtn");
-    const reqBrowserIdLabel = document.getElementById("reqBrowserIdLabel");
-    const requestNameInput = document.getElementById("requestNameInput");
-    const submitRequestBtn = document.getElementById("submitRequestBtn");
-    const requestStatusNote = document.getElementById("requestStatusNote");
-
-    const devModeBtn = document.getElementById("devModeBtn");
-    const devModeTag = document.getElementById("devModeTag");
-    const devAuthWrap = document.getElementById("devAuthWrap");
-    const devPasswordInput = document.getElementById("devPasswordInput");
-    const devLoginBtn = document.getElementById("devLoginBtn");
-    const devLogoutBtn = document.getElementById("devLogoutBtn");
-    const devControlsWrap = document.getElementById("devControlsWrap");
-
-    const openRqPanelBtn = document.getElementById("openRqPanelBtn");
-    const rqPanelModal = document.getElementById("rqPanelModal");
-    const rqPanelCard = document.getElementById("rqPanelCard");
-    const refreshRqBtn = document.getElementById("refreshRqBtn");
-    const expandRqModalBtn = document.getElementById("expandRqModalBtn");
-    const closeRqModalBtn = document.getElementById("closeRqModalBtn");
-    const rqListContainer = document.getElementById("rqListContainer");
-
-    const openBanPanelBtn = document.getElementById("openBanPanelBtn");
-    const banPanelModal = document.getElementById("banPanelModal");
-    const banPanelCard = document.getElementById("banPanelCard");
-    const refreshBanListBtn = document.getElementById("refreshBanListBtn");
-    const expandBanModalBtn = document.getElementById("expandBanModalBtn");
-    const closeBanPanelBtn = document.getElementById("closeBanPanelBtn");
-    const banUsersContainer = document.getElementById("banUsersContainer");
-
-    const banModal = document.getElementById("banModal");
-    const banMessageText = document.getElementById("banMessageText");
-    const banIdText = document.getElementById("banIdText");
-
     const canvas = document.getElementById("ring");
     const ctx = canvas.getContext("2d");
     const ashCanvas = document.getElementById("ashCanvas");
@@ -1143,78 +811,6 @@
     const learnHud = document.getElementById("learnHud");
     const learnPercentEl = document.getElementById("learnPercent");
     const learnFillEl = document.getElementById("learnFill");
-
-    // Browser ID, Name, Quota, Dev Mode & Ban Freeze State
-    let browserId = localStorage.getItem("vexo_browser_id") || "";
-    let userName = localStorage.getItem("vexo_user_name") || "";
-    let remainingQuota = Number(localStorage.getItem("vexo_remaining_quota") || 5);
-    let devPassword = sessionStorage.getItem("vexo_dev_pw") || "";
-    let isDevMode = false;
-    let isBannedFrozen = false;
-    let banReasonMsg = "";
-
-    if (userName) {
-      setupNameInput.value = userName;
-      requestNameInput.value = userName;
-    }
-
-    function applyFreezeState(banned, message) {
-      if (isDevMode) {
-        isBannedFrozen = false;
-        banReasonMsg = "";
-        document.body.classList.remove("vexo-frozen");
-        banModal.classList.remove("open");
-        return;
-      }
-
-      isBannedFrozen = Boolean(banned);
-      banReasonMsg = message || "Access blocked by developer.";
-
-      if (isBannedFrozen) {
-        document.body.classList.add("vexo-frozen");
-        banMessageText.textContent = banReasonMsg;
-        banIdText.textContent = `Browser ID: ${browserId || "unknown"}`;
-        banModal.classList.add("open");
-        pauseMicForOutput();
-        if ("speechSynthesis" in window) {
-          window.speechSynthesis.cancel();
-        }
-      } else {
-        document.body.classList.remove("vexo-frozen");
-        banModal.classList.remove("open");
-      }
-    }
-
-    // Watchdog in case someone hides or removes the ban modal via DevTools
-    setInterval(() => {
-      if (isBannedFrozen && !isDevMode) {
-        document.body.classList.add("vexo-frozen");
-        if (!banModal.classList.contains("open")) {
-          banModal.classList.add("open");
-        }
-      }
-    }, 600);
-
-    function updateQuotaDisplay() {
-      setupBrowserIdTag.textContent = browserId || "vexoRQ...";
-      reqBrowserIdLabel.textContent = browserId || "vexoRQ...";
-      if (isDevMode) {
-        quotaPill.textContent = "Dev: vexoRQdev (∞)";
-        requestMoreBtn.style.display = "none";
-      } else {
-        quotaPill.textContent = `Quota: ${Math.max(0, remainingQuota)} (${browserId || "vexoRQ"})`;
-        requestMoreBtn.style.display = "inline-block";
-      }
-    }
-
-    function handleUserNotice(notice) {
-      if (!notice || !notice.text) return;
-      showNotif(notice.text);
-      appendChatMessage("vexo", notice.text);
-      if (!muted && started && !isBannedFrozen) {
-        speak(notice.text, 0.92);
-      }
-    }
 
     let baseHue = Number(localStorage.getItem("vexo_hue") || 198);
     let baseSat = Number(localStorage.getItem("vexo_sat") || 95);
@@ -1275,7 +871,7 @@
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         notifToast.classList.remove("show");
-      }, 3600);
+      }, 3400);
     }
 
     function formatHms(ms) {
@@ -1484,7 +1080,7 @@
       document.documentElement.style.setProperty("--sat", `${baseSat}%`);
       document.documentElement.style.setProperty("--light", `${baseLight}%`);
 
-      wheelReadout.textContent = `H ${baseHue}° · S ${baseSat}% · L ${baseLight}%`;
+      wheelReadout.textContent = `H ${baseHue}掳 路 S ${baseSat}% 路 L ${baseLight}%`;
       drawFullSpectrumPicker();
       updateSpectrumKnobs();
     }
@@ -1541,11 +1137,9 @@
 
     applyThemeColor(baseHue, baseSat, baseLight);
     renderModelList();
-    updateQuotaDisplay();
 
     chatToggleBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (isBannedFrozen && !isDevMode) return;
       chatDrawer.classList.toggle("open");
     });
 
@@ -1556,7 +1150,6 @@
 
     settingsToggleBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (isBannedFrozen && !isDevMode) return;
       settingsPanel.classList.toggle("open");
     });
 
@@ -1570,325 +1163,6 @@
       renderModelList();
       modelListEl.classList.toggle("open");
     });
-
-    devModeBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      devAuthWrap.classList.toggle("open");
-    });
-
-    devLoginBtn.addEventListener("click", async (e) => {
-      e.stopPropagation();
-      const pw = devPasswordInput.value.trim();
-      if (!pw) return;
-      try {
-        const res = await callBackend("dev_login", { devPassword: pw });
-        if (res && res.ok && res.isDev) {
-          isDevMode = true;
-          devPassword = pw;
-          sessionStorage.setItem("vexo_dev_pw", pw);
-          devModeTag.textContent = "vexoRQdev";
-          devControlsWrap.classList.add("open");
-          applyFreezeState(false, "");
-          updateQuotaDisplay();
-          showNotif("Developer mode unlocked (vexoRQdev).");
-        } else {
-          showNotif((res && res.error) || "Invalid developer password.");
-        }
-      } catch (_) {
-        showNotif("Failed to verify developer password.");
-      }
-    });
-
-    devLogoutBtn.addEventListener("click", async (e) => {
-      e.stopPropagation();
-      isDevMode = false;
-      devPassword = "";
-      devPasswordInput.value = "";
-      sessionStorage.removeItem("vexo_dev_pw");
-      devModeTag.textContent = "Off";
-      devControlsWrap.classList.remove("open");
-      rqPanelModal.classList.remove("open");
-      banPanelModal.classList.remove("open");
-      updateQuotaDisplay();
-      await initUserSession(true);
-      showNotif("Developer mode locked.");
-    });
-
-    // Request More Modal Controls
-    requestMoreBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (isBannedFrozen && !isDevMode) return;
-      reqBrowserIdLabel.textContent = browserId || "vexoRQ...";
-      requestNameInput.value = userName || "";
-      requestStatusNote.textContent = "";
-      requestModal.classList.add("open");
-    });
-
-    closeRequestModalBtn.addEventListener("click", () => {
-      requestModal.classList.remove("open");
-    });
-
-    expandRequestModalBtn.addEventListener("click", () => {
-      requestModalCard.classList.toggle("expanded");
-      expandRequestModalBtn.textContent = requestModalCard.classList.contains("expanded") ? "Compact" : "Expand";
-    });
-
-    submitRequestBtn.addEventListener("click", async () => {
-      if (isBannedFrozen && !isDevMode) return;
-      const enteredName = requestNameInput.value.trim();
-      if (!enteredName) {
-        requestStatusNote.textContent = "Please enter your name.";
-        return;
-      }
-      userName = enteredName;
-      localStorage.setItem("vexo_user_name", userName);
-      setupNameInput.value = userName;
-      requestStatusNote.textContent = "Sending request...";
-
-      try {
-        const res = await callBackend("request_responses", {
-          browserId,
-          name: userName
-        });
-        if (res && res.ok) {
-          browserId = res.browserId || browserId;
-          localStorage.setItem("vexo_browser_id", browserId);
-          updateQuotaDisplay();
-          requestStatusNote.textContent = `Request sent (${res.fileName}).`;
-          showNotif("Request submitted to Vexo.");
-        } else {
-          if (res && res.banned) {
-            applyFreezeState(true, res.banMessage);
-            requestModal.classList.remove("open");
-            return;
-          }
-          requestStatusNote.textContent = (res && res.error) || "Could not send request.";
-        }
-      } catch (_) {
-        requestStatusNote.textContent = "Network error sending request.";
-      }
-    });
-
-    // RQ Panel Modal (Dev Mode)
-    async function loadRqPanelItems() {
-      if (!isDevMode || !devPassword) return;
-      rqListContainer.innerHTML = `<div class="loader-sub">Loading requests...</div>`;
-      try {
-        const res = await callBackend("list_requests", { devPassword });
-        if (!res || !res.ok) {
-          rqListContainer.innerHTML = `<div class="loader-sub">${(res && res.error) || "Failed to load requests."}</div>`;
-          return;
-        }
-        const items = res.requests || [];
-        if (!items.length) {
-          rqListContainer.innerHTML = `<div class="loader-sub">No pending requests in vexo-have-learned.</div>`;
-          return;
-        }
-        rqListContainer.innerHTML = "";
-        items.forEach((item) => {
-          const card = document.createElement("div");
-          card.className = "rq-item";
-
-          const meta = document.createElement("div");
-          meta.className = "item-meta";
-          meta.innerHTML = `<div><strong>${escapeHtml(item.name || "User")}</strong> <span class="tag-pill">${escapeHtml(item.browserId || "")}</span></div><span class="model-sub">${escapeHtml(item.fileName || "")}</span>`;
-
-          const addInput = document.createElement("input");
-          addInput.className = "vexo-input";
-          addInput.type = "number";
-          addInput.min = "1";
-          addInput.value = "5";
-          addInput.placeholder = "Add responses count...";
-
-          const msgInput = document.createElement("input");
-          msgInput.className = "vexo-input";
-          msgInput.type = "text";
-          msgInput.placeholder = "Short message (optional)...";
-
-          const btnRow = document.createElement("div");
-          btnRow.className = "item-row-controls";
-
-          const approveBtn = document.createElement("button");
-          approveBtn.className = "mini-btn";
-          approveBtn.type = "button";
-          approveBtn.textContent = "Approve & Add";
-
-          const rejectBtn = document.createElement("button");
-          rejectBtn.className = "mini-btn danger";
-          rejectBtn.type = "button";
-          rejectBtn.textContent = "Reject";
-
-          approveBtn.addEventListener("click", async () => {
-            const count = Math.max(1, parseInt(addInput.value, 10) || 1);
-            const shortMsg = msgInput.value.trim();
-            const out = await callBackend("resolve_request", {
-              devPassword,
-              fileId: item.fileId,
-              requestId: item.requestId,
-              decision: "approve",
-              addResponses: count,
-              message: shortMsg
-            });
-            if (out && out.ok) {
-              showNotif(`Approved ${item.browserId}: +${count}`);
-              loadRqPanelItems();
-            } else {
-              showNotif((out && out.error) || "Approve failed.");
-            }
-          });
-
-          rejectBtn.addEventListener("click", async () => {
-            const shortMsg = msgInput.value.trim();
-            const out = await callBackend("resolve_request", {
-              devPassword,
-              fileId: item.fileId,
-              requestId: item.requestId,
-              decision: "reject",
-              addResponses: 0,
-              message: shortMsg
-            });
-            if (out && out.ok) {
-              showNotif(`Rejected ${item.browserId}`);
-              loadRqPanelItems();
-            } else {
-              showNotif((out && out.error) || "Reject failed.");
-            }
-          });
-
-          btnRow.appendChild(approveBtn);
-          btnRow.appendChild(rejectBtn);
-
-          card.appendChild(meta);
-          card.appendChild(addInput);
-          card.appendChild(msgInput);
-          card.appendChild(btnRow);
-          rqListContainer.appendChild(card);
-        });
-      } catch (_) {
-        rqListContainer.innerHTML = `<div class="loader-sub">Error loading requests.</div>`;
-      }
-    }
-
-    openRqPanelBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (!isDevMode) return;
-      rqPanelModal.classList.add("open");
-      loadRqPanelItems();
-    });
-
-    refreshRqBtn.addEventListener("click", loadRqPanelItems);
-    closeRqModalBtn.addEventListener("click", () => rqPanelModal.classList.remove("open"));
-    expandRqModalBtn.addEventListener("click", () => {
-      rqPanelCard.classList.toggle("expanded");
-      expandRqModalBtn.textContent = rqPanelCard.classList.contains("expanded") ? "Compact" : "Expand";
-    });
-
-    // Ban / Unban Modal (Dev Mode)
-    async function loadBanUsersList() {
-      if (!isDevMode || !devPassword) return;
-      banUsersContainer.innerHTML = `<div class="loader-sub">Loading browsers...</div>`;
-      try {
-        const res = await callBackend("list_users", { devPassword });
-        if (!res || !res.ok) {
-          banUsersContainer.innerHTML = `<div class="loader-sub">${(res && res.error) || "Failed to load browsers."}</div>`;
-          return;
-        }
-        const users = res.users || [];
-        if (!users.length) {
-          banUsersContainer.innerHTML = `<div class="loader-sub">No registered browsers yet.</div>`;
-          return;
-        }
-        banUsersContainer.innerHTML = "";
-        users.forEach((u) => {
-          const row = document.createElement("div");
-          row.className = "user-item";
-
-          const top = document.createElement("div");
-          top.className = "item-meta";
-          top.innerHTML = `<div><strong>${escapeHtml(u.name || "(No name)")}</strong> <span class="tag-pill">${escapeHtml(u.browserId)}</span></div><span class="model-sub">${u.banned ? "BANNED" : `Left: ${u.remaining}`}</span>`;
-
-          const banMsgInput = document.createElement("input");
-          banMsgInput.className = "vexo-input";
-          banMsgInput.type = "text";
-          banMsgInput.value = u.banMessage || "";
-          banMsgInput.placeholder = "Short ban message...";
-
-          const btns = document.createElement("div");
-          btns.className = "item-row-controls";
-
-          const banBtn = document.createElement("button");
-          banBtn.className = "mini-btn danger";
-          banBtn.type = "button";
-          banBtn.textContent = "Ban";
-
-          const unbanBtn = document.createElement("button");
-          unbanBtn.className = "mini-btn secondary";
-          unbanBtn.type = "button";
-          unbanBtn.textContent = "Unban";
-
-          banBtn.addEventListener("click", async () => {
-            const out = await callBackend("set_ban", {
-              devPassword,
-              browserId: u.browserId,
-              banned: true,
-              banMessage: banMsgInput.value.trim() || "Access blocked by developer."
-            });
-            if (out && out.ok) {
-              showNotif(`Banned ${u.browserId}`);
-              loadBanUsersList();
-            } else {
-              showNotif((out && out.error) || "Ban failed.");
-            }
-          });
-
-          unbanBtn.addEventListener("click", async () => {
-            const out = await callBackend("set_ban", {
-              devPassword,
-              browserId: u.browserId,
-              banned: false
-            });
-            if (out && out.ok) {
-              showNotif(`Unbanned ${u.browserId}`);
-              loadBanUsersList();
-            } else {
-              showNotif((out && out.error) || "Unban failed.");
-            }
-          });
-
-          btns.appendChild(banBtn);
-          btns.appendChild(unbanBtn);
-
-          row.appendChild(top);
-          row.appendChild(banMsgInput);
-          row.appendChild(btns);
-          banUsersContainer.appendChild(row);
-        });
-      } catch (_) {
-        banUsersContainer.innerHTML = `<div class="loader-sub">Error loading browsers.</div>`;
-      }
-    }
-
-    openBanPanelBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (!isDevMode) return;
-      banPanelModal.classList.add("open");
-      loadBanUsersList();
-    });
-
-    refreshBanListBtn.addEventListener("click", loadBanUsersList);
-    closeBanPanelBtn.addEventListener("click", () => banPanelModal.classList.remove("open"));
-    expandBanModalBtn.addEventListener("click", () => {
-      banPanelCard.classList.toggle("expanded");
-      expandBanModalBtn.textContent = banPanelCard.classList.contains("expanded") ? "Compact" : "Expand";
-    });
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
 
     function appendChatMessage(sender, text) {
       const div = document.createElement("div");
@@ -1981,9 +1255,6 @@
     }
 
     function getStatusLabel() {
-      if (isBannedFrozen && !isDevMode) {
-        return "Blocked";
-      }
       if (learningLock) {
         return "Learning Topics...";
       }
@@ -2025,16 +1296,15 @@
 
     function resumeMicAfterOutput() {
       clearTimers();
-      if (!started || muted || vexoSpeaking || busy || learningLock || (isBannedFrozen && !isDevMode)) return;
+      if (!started || muted || vexoSpeaking || busy || learningLock) return;
       restartTimer = setTimeout(() => {
-        if (!muted && started && !vexoSpeaking && !busy && !learningLock && !(isBannedFrozen && !isDevMode)) {
+        if (!muted && started && !vexoSpeaking && !busy && !learningLock) {
           startRecognizer();
         }
       }, 650);
     }
 
     async function initMicMeter() {
-      if (isBannedFrozen && !isDevMode) return;
       if (micAnalyser || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
       try {
         micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -2054,10 +1324,6 @@
     }
 
     async function callBackend(action, extra = {}) {
-      if (isBannedFrozen && !isDevMode && action !== "dev_login" && action !== "check_status") {
-        return { ok: false, banned: true, frozen: true, banMessage: banReasonMsg, error: "Browser is banned." };
-      }
-
       const res = await fetch(VEXO_CONFIG.execUrl, {
         method: "POST",
         redirect: "follow",
@@ -2067,10 +1333,6 @@
           action,
           model: selectedModel,
           modelCooldowns: modelCooldownUntil,
-          browserId: browserId || undefined,
-          name: userName || undefined,
-          isDev: isDevMode,
-          devPassword: isDevMode ? devPassword : undefined,
           ...extra
         })
       });
@@ -2079,61 +1341,8 @@
       if (parsed && (parsed.activeModel || parsed.modelStatuses)) {
         syncModelStatusesFromBackend(parsed.activeModel, parsed.modelStatuses, false);
       }
-      if (parsed && parsed.browserId) {
-        browserId = parsed.browserId;
-        localStorage.setItem("vexo_browser_id", browserId);
-      }
-      if (parsed && typeof parsed.remaining === "number") {
-        remainingQuota = parsed.remaining;
-        localStorage.setItem("vexo_remaining_quota", String(remainingQuota));
-      }
-      if (parsed && parsed.banned && !isDevMode) {
-        applyFreezeState(true, parsed.banMessage);
-      } else if (parsed && parsed.banned === false && !isDevMode && isBannedFrozen) {
-        applyFreezeState(false, "");
-      }
-      updateQuotaDisplay();
       return parsed;
     }
-
-    async function initUserSession(ackNotice = false) {
-      try {
-        const res = await callBackend("check_status", {
-          browserId: browserId || undefined,
-          name: userName || setupNameInput.value.trim() || undefined,
-          ackNotice
-        });
-        if (res && res.ok) {
-          if (res.browserId) {
-            browserId = res.browserId;
-            localStorage.setItem("vexo_browser_id", browserId);
-          }
-          if (res.name && !userName) {
-            userName = res.name;
-            localStorage.setItem("vexo_user_name", userName);
-          }
-          if (typeof res.remaining === "number") {
-            remainingQuota = res.remaining;
-            localStorage.setItem("vexo_remaining_quota", String(remainingQuota));
-          }
-          if (res.banned && !isDevMode) {
-            applyFreezeState(true, res.banMessage);
-          } else {
-            applyFreezeState(false, "");
-          }
-          updateQuotaDisplay();
-          if (res.notice && res.notice.text) {
-            handleUserNotice(res.notice);
-          }
-        }
-      } catch (_) {}
-    }
-
-    setInterval(() => {
-      if (!isDevMode) {
-        initUserSession(true);
-      }
-    }, 15000);
 
     function preloadImageUrl(url) {
       return new Promise((resolve) => {
@@ -2232,7 +1441,7 @@
         chunkTimer = null;
       }
 
-      if (muted || (isBannedFrozen && !isDevMode)) {
+      if (muted) {
         speakQueue = [];
         vexoSpeaking = false;
         ttsEnergy = 0;
@@ -2286,7 +1495,6 @@
     }
 
     function speak(text, rate = 0.92) {
-      if (isBannedFrozen && !isDevMode) return;
       const chunks = splitIntoChunks(text);
       if (!chunks.length) {
         resumeMicAfterOutput();
@@ -2300,14 +1508,13 @@
         window.speechSynthesis.cancel();
       }
       setTimeout(() => {
-        if (vexoSpeaking && !muted && !(isBannedFrozen && !isDevMode)) {
+        if (vexoSpeaking && !muted) {
           playNextChunk(rate);
         }
       }, 220);
     }
 
     function initAudioGraph() {
-      if (isBannedFrozen && !isDevMode) return;
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       }
@@ -2333,34 +1540,7 @@
       );
     }
 
-    function handleBlockedResponse(res, fromTextChat) {
-      if (res && res.banned && !isDevMode) {
-        applyFreezeState(true, res.banMessage);
-        setStatus(getStatusLabel());
-        return true;
-      }
-      if (res && res.quotaExceeded && !isDevMode) {
-        remainingQuota = 0;
-        localStorage.setItem("vexo_remaining_quota", "0");
-        updateQuotaDisplay();
-        const msg = "5-response limit reached. Enter your name to request more.";
-        if (fromTextChat) appendChatMessage("vexo", msg);
-        showNotif(msg);
-        reqBrowserIdLabel.textContent = browserId || "vexoRQ...";
-        requestNameInput.value = userName || "";
-        requestStatusNote.textContent = "";
-        requestModal.classList.add("open");
-        return true;
-      }
-      return false;
-    }
-
     async function handleCommand(rawText, fromTextChat = false) {
-      if (isBannedFrozen && !isDevMode) {
-        applyFreezeState(true, banReasonMsg);
-        return;
-      }
-
       const clean = rawText.trim().toLowerCase();
       if (!clean) return;
 
@@ -2421,12 +1601,6 @@
           startLearningBar();
           const res = await callBackend("learn_topics", { prompt: rawText });
           learningLock = false;
-          if (handleBlockedResponse(res, fromTextChat)) {
-            cancelLearningBar();
-            busy = false;
-            setStatus(getStatusLabel());
-            return;
-          }
           if (res && res.ok) {
             completeLearningBar();
           } else {
@@ -2459,11 +1633,6 @@
           const res = await callBackend("save_to_learned", {
             prompt: rawText
           });
-          if (handleBlockedResponse(res, fromTextChat)) {
-            busy = false;
-            setStatus(getStatusLabel());
-            return;
-          }
           const reply = (res && res.reply) ? res.reply : "Could not save to Vexo Have Learned.";
           setStatus(getStatusLabel());
           busy = false;
@@ -2503,11 +1672,6 @@
 
         setStatus("Vexo replying...");
         const res = await callBackend("chat", { prompt: rawText });
-        if (handleBlockedResponse(res, fromTextChat)) {
-          busy = false;
-          setStatus(getStatusLabel());
-          return;
-        }
         const reply = (res && res.ok && res.reply && res.reply.trim())
           ? res.reply.trim()
           : (res && res.error ? `Error: ${res.error}` : "I could not get an answer back from the model right now.");
@@ -2529,7 +1693,6 @@
     chatForm.addEventListener("submit", (e) => {
       e.preventDefault();
       e.stopPropagation();
-      if (isBannedFrozen && !isDevMode) return;
       const text = chatInput.value.trim();
       if (!text) return;
       if (learningLock && isLearningCommandText(text.toLowerCase())) {
@@ -2548,7 +1711,6 @@
     });
 
     function startRecognizer() {
-      if (isBannedFrozen && !isDevMode) return;
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR || muted || vexoSpeaking || busy || learningLock) {
         if (!SR) setStatus("Use Chrome or Edge for voice");
@@ -2567,7 +1729,7 @@
       recognition.lang = "en-US";
 
       recognition.onresult = (event) => {
-        if (muted || vexoSpeaking || busy || (isBannedFrozen && !isDevMode)) return;
+        if (muted || vexoSpeaking || busy) return;
         const transcript = event.results[event.results.length - 1][0].transcript.trim();
         const lower = transcript.toLowerCase();
         const now = Date.now();
@@ -2602,9 +1764,9 @@
       };
 
       recognition.onend = () => {
-        if (!muted && started && !vexoSpeaking && !busy && !learningLock && !(isBannedFrozen && !isDevMode)) {
+        if (!muted && started && !vexoSpeaking && !busy && !learningLock) {
           restartTimer = setTimeout(() => {
-            if (!muted && started && !vexoSpeaking && !busy && !learningLock && !(isBannedFrozen && !isDevMode)) {
+            if (!muted && started && !vexoSpeaking && !busy && !learningLock) {
               startRecognizer();
             }
           }, 450);
@@ -2622,7 +1784,6 @@
 
     muteBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (isBannedFrozen && !isDevMode) return;
       muted = !muted;
       muteBtn.textContent = muted ? "Muted" : "Mic On";
       muteBtn.classList.toggle("muted", muted);
@@ -2655,7 +1816,7 @@
     let lastFrameTime = performance.now();
 
     function sampleMicSpectrum() {
-      if (!micAnalyser || muted || vexoSpeaking || busy || (isBannedFrozen && !isDevMode)) {
+      if (!micAnalyser || muted || vexoSpeaking || busy) {
         micLevel += (0 - micLevel) * 0.14;
         for (let i = 0; i < smoothedMicBins.length; i++) {
           smoothedMicBins[i] *= 0.85;
@@ -2728,21 +1889,25 @@
       const s = styleId % 4;
 
       if (s === 0) {
+        // Harmonic Silk Waves
         const w1 = Math.sin(theta * 4 + t * 2.2) * 0.5 + 0.5;
         const w2 = Math.sin(theta * 9 - t * 3.1) * 0.5 + 0.5;
         return (w1 * 0.62 + w2 * 0.38) * (0.3 + energy * 0.7) + reactVal * 0.85;
       }
       if (s === 1) {
+        // Twin Orbital Petals
         const lobe = Math.pow(Math.abs(Math.cos(theta * 3 - t * 1.6)), 1.6);
         const shimmer = Math.sin(theta * 12 + t * 4.0) * 0.5 + 0.5;
         return (lobe * 0.72 + shimmer * 0.28) * (0.28 + energy * 0.72) + reactVal * 0.9;
       }
       if (s === 2) {
+        // Symmetrical Ribbon Pulse
         const mirrorTheta = Math.abs(((u + 0.5) % 1) - 0.5) * Math.PI * 4;
         const ribbon = Math.sin(mirrorTheta * 2.5 + t * 2.8) * 0.5 + 0.5;
         const micro = Math.cos(theta * 14 - t * 2.4) * 0.5 + 0.5;
         return (ribbon * 0.68 + micro * 0.32) * (0.26 + energy * 0.74) + reactVal * 0.88;
       }
+      // Liquid Spiral Flow
       const spiral = Math.sin(theta * 5 + Math.sin(t * 1.4) * 2.2 + t * 2.5) * 0.5 + 0.5;
       const swell = Math.cos(theta * 2 - t * 1.9) * 0.5 + 0.5;
       return (spiral * 0.6 + swell * 0.4) * (0.3 + energy * 0.7) + reactVal * 0.86;
@@ -2762,12 +1927,11 @@
       const bars = RING_BARS;
 
       const liveMic = sampleMicSpectrum();
-      const userVoiceActive = !vexoSpeaking && !busy && !muted && started && liveMic > 0.08 && !(isBannedFrozen && !isDevMode);
+      const userVoiceActive = !vexoSpeaking && !busy && !muted && started && liveMic > 0.08;
       const userTurn =
         !vexoSpeaking &&
         !busy &&
         !muted &&
-        !(isBannedFrozen && !isDevMode) &&
         (
           (mode === "listening" && (conversationMode || Date.now() < awakeUntil)) ||
           userVoiceActive
@@ -2792,6 +1956,7 @@
         mode === "idle" ? 0.75 : 1.35;
       phase += speed * dt;
 
+      // Evolve animation style smoothly every ~9 seconds as time flies by
       animStyleClock += dt;
       const cycleDuration = 9.0;
       const rawStylePos = animStyleClock / cycleDuration;
@@ -2818,6 +1983,7 @@
       const ampLerp = 1 - Math.exp(-18 * dt);
       let totalAmp = 0;
 
+      // Soft ambient aura ring behind the bars
       const auraEnergy =
         mode === "speaking_tts" ? ttsEnergy :
         userTurn ? liveMic :
@@ -2924,19 +2090,10 @@
 
     startBtn.addEventListener("click", async () => {
       if (startBtn.disabled || started) return;
-      const enteredSetupName = setupNameInput.value.trim();
-      if (enteredSetupName) {
-        userName = enteredSetupName;
-        localStorage.setItem("vexo_user_name", userName);
-        requestNameInput.value = userName;
-      }
-
       started = true;
       awakeUntil = Date.now() + VEXO_CONFIG.activeWindowMs;
       loaderScreen.classList.add("fade-out");
       setStatus("Waking Vexo...");
-      await initUserSession(true);
-      if (isBannedFrozen && !isDevMode) return;
       initAudioGraph();
       await initMicMeter();
       await Promise.all([loadDriveAssets(), precheckModelsOnLoad()]);
@@ -2950,17 +2107,14 @@
         e.target.closest("#chatToggleBtn") ||
         e.target.closest("#settingsToggleBtn") ||
         e.target.closest("#muteBtn") ||
-        e.target.closest("#loaderScreen") ||
-        e.target.closest(".vexo-modal")
+        e.target.closest("#loaderScreen")
       ) {
         return;
       }
       settingsPanel.classList.remove("open");
     });
 
-    initUserSession(false).then(() => {
-      return Promise.all([loadDriveAssets(), precheckModelsOnLoad()]);
-    }).then(() => {
+    Promise.all([loadDriveAssets(), precheckModelsOnLoad()]).then(() => {
       updateLoaderReadyLabel();
     });
     startCountdown();
