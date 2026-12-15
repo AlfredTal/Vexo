@@ -664,6 +664,7 @@
     let ttsEnergy = 0;
     let phase = 0;
     let busy = false;
+    let learningLock = false;
     let vexoSpeaking = false;
     let speakQueue = [];
     let chunkTimer = null;
@@ -853,6 +854,9 @@
     }
 
     function getStatusLabel() {
+      if (learningLock) {
+        return "Learning Topics...";
+      }
       if (conversationMode && Date.now() < awakeUntil) {
         return "Conversation Mode Active";
       }
@@ -891,9 +895,9 @@
 
     function resumeMicAfterOutput() {
       clearTimers();
-      if (!started || muted || vexoSpeaking || busy) return;
+      if (!started || muted || vexoSpeaking || busy || learningLock) return;
       restartTimer = setTimeout(() => {
-        if (!muted && started && !vexoSpeaking && !busy) {
+        if (!muted && started && !vexoSpeaking && !busy && !learningLock) {
           startRecognizer();
         }
       }, 650);
@@ -1099,10 +1103,28 @@
       analyser.connect(audioCtx.destination);
     }
 
+    function isLearningCommandText(clean) {
+      return (
+        clean.startsWith("learn ") ||
+        clean.startsWith("study ") ||
+        clean.startsWith("research ") ||
+        clean.includes("learn about ") ||
+        clean.includes("study about ") ||
+        clean.includes("research about ")
+      );
+    }
+
     async function handleCommand(rawText, fromTextChat = false) {
-      if (busy || (!fromTextChat && vexoSpeaking)) return;
       const clean = rawText.trim().toLowerCase();
       if (!clean) return;
+
+      if (learningLock) {
+        if (isLearningCommandText(clean)) {
+          return;
+        }
+      }
+
+      if (busy || (!fromTextChat && vexoSpeaking)) return;
 
       if (fromTextChat) {
         appendChatMessage("user", rawText.trim());
@@ -1147,18 +1169,12 @@
       pauseMicForOutput();
 
       try {
-        const wantsLearnTopic =
-          clean.startsWith("learn ") ||
-          clean.startsWith("study ") ||
-          clean.startsWith("research ") ||
-          clean.includes("learn about ") ||
-          clean.includes("study about ") ||
-          clean.includes("research about ");
-
-        if (wantsLearnTopic) {
+        if (isLearningCommandText(clean)) {
+          learningLock = true;
           setStatus("Learning Given Topic...");
           startLearningBar();
-          const res = await callBackend("learn_topic", { topic: rawText });
+          const res = await callBackend("learn_topics", { prompt: rawText });
+          learningLock = false;
           if (res && res.ok) {
             completeLearningBar();
           } else {
@@ -1230,18 +1246,19 @@
 
         setStatus("Vexo replying...");
         const res = await callBackend("chat", { prompt: rawText });
-        const reply = (res && res.ok && res.reply)
-          ? res.reply
-          : "I am ready to help with your question.";
+        const reply = (res && res.ok && res.reply && res.reply.trim())
+          ? res.reply.trim()
+          : (res && res.error ? `Error: ${res.error}` : "I could not get an answer back from the model right now.");
         setStatus(getStatusLabel());
         busy = false;
         if (fromTextChat) appendChatMessage("vexo", reply);
         if (!muted) speak(reply, 0.92);
-      } catch (_) {
+      } catch (err) {
+        learningLock = false;
         cancelLearningBar();
         busy = false;
         setStatus(getStatusLabel());
-        const errReply = "I could not reach my backend script just now. Please try again.";
+        const errReply = "Request failed while talking to the Apps Script backend.";
         if (fromTextChat) appendChatMessage("vexo", errReply);
         if (!muted) speak(errReply, 0.92);
       }
@@ -1251,7 +1268,12 @@
       e.preventDefault();
       e.stopPropagation();
       const text = chatInput.value.trim();
-      if (!text || busy) return;
+      if (!text) return;
+      if (learningLock && isLearningCommandText(text.toLowerCase())) {
+        chatInput.value = "";
+        return;
+      }
+      if (busy) return;
       chatInput.value = "";
       if (!started) {
         started = true;
@@ -1264,7 +1286,7 @@
 
     function startRecognizer() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR || muted || vexoSpeaking || busy) {
+      if (!SR || muted || vexoSpeaking || busy || learningLock) {
         if (!SR) setStatus("Use Chrome or Edge for voice");
         return;
       }
@@ -1285,6 +1307,10 @@
         const transcript = event.results[event.results.length - 1][0].transcript.trim();
         const lower = transcript.toLowerCase();
         const now = Date.now();
+
+        if (learningLock && isLearningCommandText(lower)) {
+          return;
+        }
 
         const wakeMatches = ["hey vexo", "hey veko", "hey vex o", "hey back so", "a vexo", "vexo"];
         const matchedWake = wakeMatches.find(w => lower.includes(w));
@@ -1312,9 +1338,9 @@
       };
 
       recognition.onend = () => {
-        if (!muted && started && !vexoSpeaking && !busy) {
+        if (!muted && started && !vexoSpeaking && !busy && !learningLock) {
           restartTimer = setTimeout(() => {
-            if (!muted && started && !vexoSpeaking && !busy) {
+            if (!muted && started && !vexoSpeaking && !busy && !learningLock) {
               startRecognizer();
             }
           }, 450);
@@ -1323,7 +1349,7 @@
 
       try {
         recognition.start();
-        if (!vexoSpeaking && !busy) {
+        if (!vexoSpeaking && !busy && !learningLock) {
           mode = "listening";
           setStatus(getStatusLabel());
         }
