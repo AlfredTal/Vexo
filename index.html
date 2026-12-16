@@ -366,6 +366,127 @@
       transition: opacity 0.24s ease, transform 0.28s var(--ease-soft), filter 0.24s ease;
     }
 
+    .commands-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(390px, 92vw);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: rgba(9, 12, 20, 0.96);
+      border-left: 1px solid var(--accent-border);
+      backdrop-filter: blur(18px);
+      box-shadow: -18px 0 48px rgba(0, 0, 0, 0.5), 0 0 28px var(--accent-soft);
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(calc(100% + 24px));
+      transition: transform 0.58s var(--ease-out), opacity 0.32s ease;
+      will-change: transform, opacity;
+    }
+
+    .commands-panel.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0);
+    }
+
+    .commands-panel.closing {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(calc(100% + 24px));
+      transition: transform 0.4s var(--ease-soft), opacity 0.24s ease;
+    }
+
+    .commands-header {
+      min-height: 62px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--accent-border);
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .commands-title {
+      color: var(--accent-bright);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      text-shadow: 0 0 14px var(--accent-glow);
+    }
+
+    .commands-close {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--accent-border);
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: rgba(255, 255, 255, 0.82);
+      cursor: pointer;
+      transition: color 0.2s ease, background 0.2s ease, transform 0.25s var(--ease-out);
+    }
+
+    .commands-close:hover {
+      color: #fff;
+      background: var(--accent-border);
+      transform: rotate(90deg);
+    }
+
+    .commands-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scrollbar-color: var(--accent-border) transparent;
+    }
+
+    .command-item {
+      padding: 12px 13px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 11px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+      animation: message-enter 0.42s var(--ease-out) both;
+      animation-delay: calc(var(--item-index, 0) * 35ms);
+    }
+
+    .command-item:hover {
+      border-color: var(--accent-border);
+      background: linear-gradient(135deg, var(--accent-soft), rgba(255, 255, 255, 0.025));
+    }
+
+    .command-item > code {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--accent-bright);
+      font: 600 11.5px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+      overflow-wrap: anywhere;
+    }
+
+    .command-item p {
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 11.5px;
+      line-height: 1.55;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .commands-panel,
+      .commands-panel.closing {
+        transition-duration: 0.01ms;
+      }
+
+      .command-item {
+        animation-duration: 0.01ms;
+        animation-delay: 0ms;
+      }
+    }
+
     .settings-header {
       font-size: 11px;
       letter-spacing: 0.12em;
@@ -877,7 +998,53 @@
       <span id="modelActiveTag" class="menu-subtag">Vexo-v1-pro</span>
     </button>
     <div id="modelList" class="model-list"></div>
+    <button id="commandsMenuBtn" class="menu-btn" type="button" aria-controls="commandsPanel" aria-expanded="false">
+      <span>Commands</span>
+      <span class="menu-subtag">View guide</span>
+    </button>
   </div>
+
+  <aside id="commandsPanel" class="commands-panel" aria-label="Vexo commands" aria-hidden="true" inert>
+    <div class="commands-header">
+      <h2 class="commands-title">Commands</h2>
+      <button id="commandsCloseBtn" class="commands-close" type="button" aria-label="Close Commands">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="commands-list">
+      <section class="command-item" style="--item-index: 0">
+        <code>any message or question</code>
+        <p>Sends your prompt to Vexo's chat model using saved notes from <code>vexo-have-learned</code>, then speaks or displays the reply.</p>
+      </section>
+      <section class="command-item" style="--item-index: 1">
+        <code>learn about &lt;topic&gt; / study about &lt;topic&gt; / research about&lt;topic&gt;</code>
+        <p>Researches a topic, saves study notes to <code>vexo-have-learned</code>, updates <code>processed_log.json</code>, and runs the learning progress bar.</p>
+      </section>
+      <section class="command-item" style="--item-index: 2">
+        <code>generate &lt;item&gt; / make &lt;item&gt; / create &lt;item&gt;</code>
+        <p>Generates code, text, or a file and saves it inside <code>vexo-have-learned</code>.</p>
+      </section>
+      <section class="command-item" style="--item-index: 3">
+        <code>what is inside / list files / check folder / show files</code>
+        <p>Lists non-system files currently inside <code>vexo-have-learned</code>.</p>
+      </section>
+      <section class="command-item" style="--item-index: 4">
+        <code>status / progress / learned</code>
+        <p>Reports how many study sessions are recorded in <code>processed_log.json</code>.</p>
+      </section>
+      <section class="command-item" style="--item-index: 5">
+        <code>start conversation / conversation mode / chat mode</code>
+        <p>Enables continuous conversation mode for 120 seconds without needing the "Vexo" wake word each time.</p>
+      </section>
+      <section class="command-item" style="--item-index: 6">
+        <code>end conversation / stop conversation / exit conversation / sleep / go to sleep</code>
+        <p>Exits continuous conversation mode and returns to waiting for the "Vexo" wake word.</p>
+      </section>
+    </div>
+  </aside>
 
   <div id="learnHud" class="learn-hud">
     <div class="learn-top">
@@ -957,6 +1124,9 @@
 
     const settingsToggleBtn = document.getElementById("settingsToggleBtn");
     const settingsPanel = document.getElementById("settingsPanel");
+    const commandsMenuBtn = document.getElementById("commandsMenuBtn");
+    const commandsPanel = document.getElementById("commandsPanel");
+    const commandsCloseBtn = document.getElementById("commandsCloseBtn");
     const colorMenuBtn = document.getElementById("colorMenuBtn");
     const pickerWrap = document.getElementById("pickerWrap");
     const spectrumBox = document.getElementById("spectrumBox");
@@ -1320,6 +1490,7 @@
 
     settingsToggleBtn.addEventListener("click", (e) => {
       e.stopPropagation();
+      closeCommandsPanel();
       if (settingsPanel.classList.contains("open")) {
         settingsPanel.classList.remove("open");
         settingsPanel.classList.add("closing");
@@ -1327,6 +1498,40 @@
       } else {
         settingsPanel.classList.remove("closing");
         settingsPanel.classList.add("open");
+      }
+    });
+
+    function closeCommandsPanel() {
+      commandsPanel.classList.remove("open");
+      commandsPanel.classList.add("closing");
+      commandsPanel.setAttribute("aria-hidden", "true");
+      commandsPanel.setAttribute("inert", "");
+      commandsMenuBtn.setAttribute("aria-expanded", "false");
+      setTimeout(() => commandsPanel.classList.remove("closing"), 400);
+      settingsToggleBtn.focus();
+    }
+
+    commandsMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      settingsPanel.classList.remove("open");
+      settingsPanel.classList.add("closing");
+      setTimeout(() => settingsPanel.classList.remove("closing"), 280);
+      commandsPanel.classList.remove("closing");
+      commandsPanel.classList.add("open");
+      commandsPanel.setAttribute("aria-hidden", "false");
+      commandsPanel.removeAttribute("inert");
+      commandsMenuBtn.setAttribute("aria-expanded", "true");
+      commandsCloseBtn.focus();
+    });
+
+    commandsCloseBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeCommandsPanel();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && commandsPanel.classList.contains("open")) {
+        closeCommandsPanel();
       }
     });
 
@@ -2340,12 +2545,16 @@
       if (
         e.target.closest("#chatDrawer") ||
         e.target.closest("#settingsPanel") ||
+        e.target.closest("#commandsPanel") ||
         e.target.closest("#chatToggleBtn") ||
         e.target.closest("#settingsToggleBtn") ||
         e.target.closest("#muteBtn") ||
         e.target.closest("#loaderScreen")
       ) {
         return;
+      }
+      if (commandsPanel.classList.contains("open")) {
+        closeCommandsPanel();
       }
       if (settingsPanel.classList.contains("open")) {
         settingsPanel.classList.remove("open");
